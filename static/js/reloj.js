@@ -74,6 +74,7 @@ function pintar() {
   const descansando = Boolean(entreno && ahora < entreno.fin_descanso);
   const terminado = Boolean(entreno && ahora >= entreno.fin_ejercicio);
   const retoActivo = Boolean(entreno && !terminado);
+  window.avisosReto?.actualizar(ahora, entreno?.fin_descanso ?? 0, retoActivo);
 
   cancelarEntreno.hidden = !retoActivo;
   cancelarEntreno.disabled = enviando;
@@ -95,7 +96,17 @@ function pintar() {
     ? 1 - ejercicio / DURACION_RETO
     : 0;
 
-  window.dibujarSpiderReto?.(progresoSpider);
+  const inicioRonda = entreno?.fin_descanso || (entreno?.fin_ejercicio - DURACION_RETO);
+  const faseSpider = descansando ? "descanso"
+    : retoActivo ? "ejercicio"
+    : progresoSpider >= 1 ? "fin" : "listo";
+
+  window.dibujarSpiderReto?.({
+    avance: progresoSpider,
+    fase: faseSpider,
+    segundosRonda: faseSpider === "ejercicio" ? Math.max(0, ahora - inicioRonda) : 0,
+    asistida: tipoDominadas.value === "apoyo",
+  });
 
   tiempo.textContent = formato(descansando ? entreno.fin_descanso - ahora : ejercicio);
   restante.hidden = !descansando;

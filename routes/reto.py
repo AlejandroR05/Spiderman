@@ -31,8 +31,28 @@ ORIGENES = {
 def inicio():
     ahora = ahora_en_colombia()
     dia = ahora.date().isoformat()
+    conexion = bd()
 
-    equipo = bd().execute(
+    medidas = conexion.execute(
+        """
+        SELECT peso, estatura
+        FROM medidas
+        WHERE usuario_id = ?
+        ORDER BY mes DESC
+        LIMIT 1
+        """,
+        (g.usuario["id"],),
+    ).fetchone()
+
+    avatar_alto = 1
+    avatar_ancho = 1
+    if medidas and medidas["peso"] > 0 and medidas["estatura"] > 0:
+        escala = medidas["estatura"] / 170
+        avatar_alto = round(max(.82, min(1.18, escala)), 3)
+        proporcion = (medidas["peso"] / 72) ** .5 / escala
+        avatar_ancho = round(max(.74, min(1.40, proporcion)), 3)
+
+    equipo = conexion.execute(
         """
         SELECT u.nombre, e.rondas,
                COALESCE(r.estado, CASE
@@ -49,9 +69,13 @@ def inicio():
     ).fetchall()
 
     return render_template(
-        "reto.html", dia=dia, equipo=equipo, origenes=ORIGENES
+        "reto.html",
+        dia=dia,
+        equipo=equipo,
+        origenes=ORIGENES,
+        avatar_alto=avatar_alto,
+        avatar_ancho=avatar_ancho,
     )
-
 
 @reto.route("/api/reloj", methods=["GET", "POST"])
 def reloj():

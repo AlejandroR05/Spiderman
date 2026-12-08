@@ -18,8 +18,9 @@
         <p id="restante" hidden></p>
       </div>
 
-      <canvas id="spider-reto" class="spider-reto"
-              width="300" height="320" aria-hidden="true"></canvas>
+      <canvas id="spider-reto" class="spider-reto" width="300" height="320"
+              data-alto="{{ avatar_alto }}" data-ancho="{{ avatar_ancho }}"
+              aria-hidden="true"></canvas>
     </div>
 
     <p><strong id="rondas">0</strong> rondas completadas</p>
@@ -99,6 +100,8 @@
 </section>
 
 <script src="{{ url_for('static', filename='js/spider_reto.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/avisos_reto.js') }}" defer></script>
 <script src="{{ url_for('static', filename='js/reloj.js') }}" defer></script>
 <script src="{{ url_for('static', filename='js/guias_ejercicios.js') }}" defer></script>
+
 {% endblock %}

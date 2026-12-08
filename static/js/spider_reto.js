@@ -1,148 +1,256 @@
 (() => {
   const lienzo = document.querySelector("#spider-reto");
-  const dibujo = lienzo?.getContext("2d");
-  if (!dibujo) return;
+  const ctx = lienzo?.getContext("2d");
+  if (!ctx) return;
 
+  const alto = Number(lienzo.dataset.alto) || 1;
+  const anchoBase = Number(lienzo.dataset.ancho) || 1;
   const borde = "#101323";
-  let ultimo = -1;
+  const rojo = "#e63753";
+  const azul = "#3164ac";
+  const piso = 294;
+  const reducirMovimiento = matchMedia("(prefers-reduced-motion: reduce)");
 
-  function forma(trazo, relleno, grosor = 3) {
+  function forma(trazo, color, grosor = 3) {
     const camino = new Path2D(trazo);
-    dibujo.fillStyle = relleno;
-    dibujo.fill(camino);
-
+    ctx.fillStyle = color;
+    ctx.fill(camino);
     if (grosor) {
-      dibujo.strokeStyle = borde;
-      dibujo.lineWidth = grosor;
-      dibujo.stroke(camino);
+      ctx.lineWidth = grosor;
+      ctx.strokeStyle = borde;
+      ctx.stroke(camino);
     }
-
     return camino;
   }
 
-  function telarana(x, y, radio, color, paso) {
-    dibujo.strokeStyle = color;
-    dibujo.lineWidth = 1.1;
-    dibujo.beginPath();
-
-    for (let i = 0; i < 12; i++) {
-      const angulo = i * Math.PI / 6;
-      dibujo.moveTo(x, y);
-      dibujo.lineTo(x + Math.cos(angulo) * radio, y + Math.sin(angulo) * radio);
-    }
-
-    for (let r = paso; r < radio; r += paso) {
-      dibujo.moveTo(x + r, y);
-      dibujo.arc(x, y, r, 0, 2 * Math.PI);
-    }
-
-    dibujo.stroke();
+  function linea(a, b, ancho, color) {
+    ctx.beginPath();
+    ctx.moveTo(...a);
+    ctx.lineTo(...b);
+    ctx.strokeStyle = borde;
+    ctx.lineWidth = ancho + 4;
+    ctx.stroke();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = ancho;
+    ctx.stroke();
   }
 
-  window.dibujarSpiderReto = (avance) => {
-    const progreso = Math.round(Math.min(1, Math.max(0, avance)) * 100);
-    if (progreso === ultimo) return;
-    ultimo = progreso;
+  function brazo(hombro, codo, mano, ancho) {
+    linea(hombro, codo, 16 * ancho, azul);
+    linea(codo, mano, 12 * ancho, rojo);
+  }
 
-    const p = progreso / 100;
-    const hombro = 52 - 6 * p;
-    const abdomen = 70 - 34 * p;
-    const cadera = 52 - 17 * p;
+  function telarana(x, y, radio, paso, color) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let i = 0; i < 12; i++) {
+      const a = i * Math.PI / 6;
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + Math.cos(a) * radio, y + Math.sin(a) * radio);
+    }
+    for (let r = paso; r < radio; r += paso) {
+      ctx.moveTo(x + r, y);
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+    }
+    ctx.stroke();
+  }
 
-    const noche = dibujo.createLinearGradient(0, 300, 285, 0);
-    noche.addColorStop(0, "#0b1224");
-    noche.addColorStop(1, "#294680");
-    dibujo.fillStyle = noche;
-    dibujo.fillRect(0, 0, 300, 320);
-    telarana(285, 22, 175, "#9dc0fc50", 24);
-    telarana(12, 271, 105, "#9dc0fc35", 20);
-    forma("M 0 281 H 32 V 251 H 56 V 265 H 78 V 306 H 0 Z", "#111a33", 0);
-    forma("M 227 307 V 254 H 249 V 237 H 272 V 261 H 300 V 320 H 227 Z", "#111a33", 0);
-    forma("M 0 307 H 300 V 320 H 0 Z", "#101525", 0);
+  const mascara = "M 0 -27 C -42 -27 -37 29 0 32 C 37 29 42 -27 0 -27 Z";
+  const patas = new Path2D(
+    "M 2 30 L 11 23 L 17 24 M 3 34 L 15 28 L 20 33 " +
+    "M 3 39 L 15 38 L 20 46 M 3 43 L 12 48 L 15 55"
+  );
 
-    dibujo.save();
-    dibujo.translate(150, 0);
-    dibujo.lineJoin = "round";
+  const noche = ctx.createLinearGradient(0, 300, 285, 0);
+  noche.addColorStop(0, "#0b1224");
+  noche.addColorStop(1, "#294680");
 
-    const rojo = dibujo.createLinearGradient(-60, 60, 65, 240);
-    rojo.addColorStop(0, "#ff5b65");
-    rojo.addColorStop(.48, "#d92242");
-    rojo.addColorStop(1, "#891431");
+  function pintar(estado, delta) {
+    const { avance, fase, asistida, segundosRonda } = estado;
+    const activo = fase === "ejercicio";
+    const t = segundosRonda + delta;
+    const ciclo = t % 54;
+    const movimiento = !activo ? "reposo"
+      : ciclo < 14 ? "dominadas" : ciclo < 32 ? "flexiones" : "sentadillas";
+    const ritmo = (1 - Math.cos(t * Math.PI / 1.2)) / 2;
+    const f = activo ? (reducirMovimiento.matches ? .45 : ritmo) : 0;
+    const ancho = anchoBase * (1 - .10 * avance);
 
-    const azul = dibujo.createLinearGradient(-50, 120, 55, 285);
-    azul.addColorStop(0, "#4d84ce");
-    azul.addColorStop(1, "#1b3367");
+    let x = 150;
+    let y = piso - 184 * alto;
+    let angulo = 0;
 
-    for (const lado of [-1, 1]) {
-      dibujo.save();
-      dibujo.scale(lado, 1);
-
-      forma(`M 3 209 Q ${cadera - 4} 203 ${cadera} 222
-             L ${cadera - 3} 278 Q ${cadera - 13} 289 13 280 L 3 235 Z`, azul);
-      forma(`M 13 270 L ${cadera - 3} 270 L ${cadera + 7} 293
-             Q ${cadera + 11} 302 ${cadera} 302 H 12 Q 7 301 9 293 Z`, rojo);
-
-      forma(`M ${hombro - 7} 124
-             Q ${hombro + 12} 117 ${hombro + 18} 139
-             L ${abdomen + 15} 182 Q ${abdomen + 9} 200 ${abdomen - 3} 186
-             L ${hombro - 9} 152 Z`, azul);
-      forma(`M ${abdomen - 5} 178 Q ${abdomen + 8} 169 ${abdomen + 15} 182
-             L ${abdomen + 17} 210 Q ${abdomen + 12} 224 ${abdomen + 2} 215
-             L ${abdomen - 6} 206 Z`, rojo);
-
-      dibujo.restore();
+    if (movimiento === "dominadas") {
+      y = 134 - 59 * f + (1 - alto) * 12;
+    } else if (movimiento === "flexiones") {
+      x = 270 - 163 * alto;
+      y = 218 + 46 * f;
+      angulo = -Math.atan2(265 - x, piso - y);
+    } else if (movimiento === "sentadillas") {
+      y += 49 * f;
     }
 
-    forma(`M -20 111 Q -${hombro} 111 -${hombro} 134
-          C -${abdomen + 8} 151 -${abdomen + 10} 189 -${cadera} 211
-          Q 0 233 ${cadera} 211
-          C ${abdomen + 10} 189 ${abdomen + 8} 151 ${hombro} 134
-          Q ${hombro} 111 20 111 Z`, azul);
+    const perfil = movimiento === "flexiones" ? .58 : 1;
+    const cuerpo = ancho * perfil;
+    const coseno = Math.cos(angulo);
+    const seno = Math.sin(angulo);
+    const punto = (dx, dy) => [
+      x + dx * cuerpo * coseno - dy * alto * seno,
+      y + dx * cuerpo * seno + dy * alto * coseno,
+    ];
 
-    const frente = abdomen * .76;
-    const traje = forma(`M -19 109 Q -${hombro - 7} 118 -${hombro - 9} 142
-                        Q -${frente + 9} 171 -${frente} 198
-                        Q 0 221 ${frente} 198
-                        Q ${frente + 9} 171 ${hombro - 9} 142
-                        Q ${hombro - 7} 118 19 109 Z`, rojo);
-    dibujo.save();
-    dibujo.clip(traje);
-    telarana(0, 132, 103, "#40112580", 14);
-    dibujo.restore();
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.fillStyle = noche;
+    ctx.fillRect(0, 0, 300, 320);
+    telarana(285, 20, 154, 23, "#9dc0fc50");
+    forma("M 0 273 H 29 V 251 H 53 V 268 H 77 V 320 H 0 Z", "#111a33", 0);
+    forma("M 234 320 V 253 H 256 V 234 H 276 V 267 H 300 V 320 Z", "#111a33", 0);
+    forma("M 0 300 H 300 V 320 H 0 Z", "#101525", 0);
 
-    forma("M -4 148 Q 0 141 4 148 L 5 161 Q 0 168 -5 161 Z", "#151323", 0);
-    const patas = new Path2D(
-      "M 2 150 L 10 143 L 15 144 M 3 153 L 13 149 L 17 152 " +
-      "M 3 156 L 13 157 L 17 163 M 3 159 L 10 164 L 12 171"
+    if (movimiento === "dominadas") {
+      linea([36, 63], [264, 63], 7, "#b7c8eb");
+      if (asistida) {
+        forma("M 104 274 H 196 V 299 H 104 Z", "#394e75", 2);
+        forma("M 102 271 H 198 V 279 H 102 Z", "#6d89b5", 2);
+      }
+    }
+
+    let brazoFrontal = null;
+    for (const lado of [1, -1]) {
+      const cadera = punto(lado * 18, 77);
+      const hombro = punto(lado * 29, 6);
+      let pie = [x + lado * 30 * ancho, piso];
+      let rodilla = [x + lado * (28 + 14 * f) * ancho, (cadera[1] + piso) / 2];
+      let codo = [x + lado * (42 + 8 * f) * ancho, y + 39 - 19 * f];
+      let mano = [x + lado * (44 + 17 * f) * ancho, y + 70 - 56 * f];
+
+      if (movimiento === "dominadas") {
+        pie = [x + lado * 22 * ancho, asistida ? 268 : Math.min(piso, y + 159 * alto)];
+        rodilla = [x + lado * 30 * ancho, (cadera[1] + pie[1]) / 2];
+        mano = [x + lado * (30 + 25 * ancho), 63];
+        codo = [mano[0] + lado * 15 * f, y - 30 + 43 * f];
+      } else if (movimiento === "flexiones") {
+        pie = [260 + lado * 5, piso - 3 - lado * 3];
+        rodilla = [(cadera[0] + pie[0]) / 2, (cadera[1] + pie[1]) / 2];
+        mano = [x + 5 + lado * 10, piso - 3 - lado * 4];
+        codo = [mano[0] + 11 + 34 * f, (hombro[1] + mano[1]) / 2];
+      }
+
+      linea(cadera, rodilla, 21 * ancho, azul);
+      linea(rodilla, pie, 15 * ancho, rojo);
+      const punta = [pie[0] + (movimiento === "flexiones" ? 9 : lado * 8), pie[1]];
+      linea(pie, punta, 9 * ancho, rojo);
+
+      if (movimiento === "flexiones" && lado === -1) {
+        brazoFrontal = [hombro, codo, mano];
+      } else {
+        brazo(hombro, codo, mano, ancho);
+      }
+    }
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angulo);
+    ctx.scale(cuerpo, alto);
+    forma(
+      "M -14 -10 Q -37 -10 -39 9 C -48 35 -36 64 -24 78 Q 0 91 24 78 " +
+      "C 36 64 48 35 39 9 Q 37 -10 14 -10 Z",
+      azul
     );
-
-    for (const lado of [-1, 1]) {
-      dibujo.save();
-      dibujo.scale(lado, 1);
-      dibujo.lineWidth = 2;
-      dibujo.strokeStyle = "#151323";
-      dibujo.stroke(patas);
-      dibujo.restore();
-    }
-
-    const mascara = forma(
-      "M 0 29 C -48 29 -43 92 -21 109 Q 0 123 21 109 C 43 92 48 29 0 29 Z",
+    const traje = forma(
+      "M -14 -10 Q -29 -4 -31 15 Q -43 41 -24 68 Q 0 82 24 68 " +
+      "Q 43 41 31 15 Q 29 -4 14 -10 Z",
       rojo
     );
-    dibujo.save();
-    dibujo.clip(mascara);
-    telarana(0, 72, 57, "#401125a6", 12);
-    dibujo.restore();
-
+    ctx.save();
+    ctx.clip(traje);
+    telarana(0, 18, 65, 11, "#4913278c");
+    ctx.restore();
+    forma("M -4 31 Q 0 27 4 31 L 5 45 Q 0 51 -5 45 Z", borde, 0);
     for (const lado of [-1, 1]) {
-      dibujo.save();
-      dibujo.scale(lado, 1);
-      forma("M 7 72 Q 17 63 31 55 Q 36 77 24 91 Q 11 95 7 72 Z", "#f9f6ee", 4);
-      dibujo.restore();
+      ctx.save();
+      ctx.scale(lado, 1);
+      ctx.strokeStyle = borde;
+      ctx.lineWidth = 2;
+      ctx.stroke(patas);
+      ctx.restore();
     }
+    ctx.restore();
 
-    dibujo.restore();
+    if (brazoFrontal) brazo(...brazoFrontal, ancho);
+
+    const cabeza = punto(0, -37);
+    ctx.save();
+    ctx.translate(...cabeza);
+    ctx.rotate(angulo * .75);
+    const cara = forma(mascara, rojo);
+    ctx.save();
+    ctx.clip(cara);
+    telarana(0, 3, 42, 9, "#491327ad");
+    ctx.restore();
+    for (const lado of [-1, 1]) {
+      ctx.save();
+      ctx.scale(lado, 1);
+      forma("M 4 3 Q 13 -4 24 -12 Q 28 6 17 17 Q 8 20 4 3 Z", "#fff7ed");
+      ctx.restore();
+    }
+    ctx.restore();
+
+    const gotas = activo ? 1 + Math.floor(avance * 5) : avance > 0 ? 2 : 0;
+    for (let i = 0; i < gotas; i++) {
+      const caida = (i * .24 + (activo && !reducirMovimiento.matches ? t * 1.2 : .2)) % 1;
+      const lado = i % 2 ? -1 : 1;
+      ctx.save();
+      ctx.globalAlpha = 1 - .86 * caida;
+      ctx.fillStyle = "#a1eaff";
+      ctx.beginPath();
+      ctx.ellipse(
+        cabeza[0] + lado * (29 + 18 * caida), cabeza[1] - 8 + 31 * caida,
+        2.4, 5, lado * -.45, 0, Math.PI * 2
+      );
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  let estado;
+  let referencia = 0;
+  let animacion = 0;
+  let ultimoCuadro = -Infinity;
+  let ultimaClave = "";
+
+  function animar(ahora) {
+    if (ahora - ultimoCuadro >= 1000 / 24) {
+      pintar(estado, Math.max(0, (ahora - referencia) / 1000));
+      ultimoCuadro = ahora;
+    }
+    animacion = requestAnimationFrame(animar);
+  }
+
+  window.dibujarSpiderReto = (datos) => {
+    const avance = Math.max(0, Math.min(1, datos.avance));
+    estado = { ...datos, avance };
+    referencia = performance.now();
+    const clave = [
+      estado.fase, Math.floor(avance * 100), Math.floor(estado.segundosRonda), estado.asistida,
+    ].join();
+
+    if (estado.fase === "ejercicio" && !reducirMovimiento.matches) {
+      if (!animacion) {
+        pintar(estado, 0);
+        animacion = requestAnimationFrame(animar);
+      }
+    } else {
+      if (animacion) {
+        cancelAnimationFrame(animacion);
+        animacion = 0;
+      }
+      if (clave !== ultimaClave) pintar(estado, 0);
+    }
+    ultimaClave = clave;
   };
 
-  window.dibujarSpiderReto(0);
+  window.dibujarSpiderReto({ avance: 0, fase: "listo", segundosRonda: 0, asistida: false });
 })();
