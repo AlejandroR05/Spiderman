@@ -52,6 +52,9 @@ async function sincronizar(accion) {
     entreno = datos.entreno;
     cargado = true;
     errorReloj.textContent = "";
+    if (accion === "iniciar" && entreno?.fin_ejercicio > datos.ahora) {
+      window.avisosReto?.inicio(entreno.fin_ejercicio);
+    }
   } catch (error) {
     errorReloj.textContent = error.message;
   } finally {
@@ -74,7 +77,12 @@ function pintar() {
   const descansando = Boolean(entreno && ahora < entreno.fin_descanso);
   const terminado = Boolean(entreno && ahora >= entreno.fin_ejercicio);
   const retoActivo = Boolean(entreno && !terminado);
-  window.avisosReto?.actualizar(ahora, entreno?.fin_descanso ?? 0, retoActivo);
+  window.avisosReto?.actualizar(
+    ahora,
+    entreno?.fin_descanso ?? 0,
+    retoActivo,
+    entreno?.fin_ejercicio ?? 0,
+  );
 
   cancelarEntreno.hidden = !retoActivo;
   cancelarEntreno.disabled = enviando;
