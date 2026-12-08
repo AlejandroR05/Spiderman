@@ -42,7 +42,7 @@ def inicio():
                END) AS estado
         FROM usuarios u
         LEFT JOIN entrenos e ON e.usuario_id = u.id AND e.dia = ?
-        LEFT JOIN revision_grupal r ON r.entreno_id = e.id
+        LEFT JOIN estado_evidencias r ON r.entreno_id = e.id
         ORDER BY u.nombre
         """,
         (ahora.timestamp(), dia),
@@ -158,7 +158,7 @@ def reloj():
                d.normales, d.con_apoyo, d.sin_detalle
         FROM entrenos e
         JOIN resumen_dominadas d ON d.entreno_id = e.id
-        LEFT JOIN revision_grupal r ON r.entreno_id = e.id
+        LEFT JOIN estado_evidencias r ON r.entreno_id = e.id
         WHERE e.usuario_id = ? AND e.dia = ?
         """,
         (usuario_id, dia),
@@ -207,7 +207,7 @@ def subir_evidencia():
         )
 
     if cambio.rowcount:
-        flash("Evidencia enviada. El grupo ya puede confirmarla.")
+        flash("Evidencia guardada. Tu reto de hoy quedó validado.")
     else:
         flash(
             "Para enviar la evidencia, termina el reto de hoy y adjunta una "
@@ -240,7 +240,8 @@ def confirmaciones_grupo():
 
     pruebas = conexion.execute(
         """
-        SELECT e.id, e.dia, e.codigo, e.usuario_id, u.nombre,
+        SELECT e.id, e.dia, e.codigo, e.usuario_id, u.nombre, e.rondas,
+               r.series_dominadas, r.series_flexiones, r.series_sentadillas,
                p.origen, r.necesarias, r.hechas, r.estado,
                EXISTS (
                    SELECT 1
@@ -248,9 +249,10 @@ def confirmaciones_grupo():
                    WHERE c.entreno_id = e.id AND c.usuario_id = ?
                ) AS ya_confirmo
         FROM evidencias p
-        JOIN revision_grupal r ON r.entreno_id = p.entreno_id
+        JOIN estado_evidencias r ON r.entreno_id = p.entreno_id
         JOIN entrenos e ON e.id = p.entreno_id
         JOIN usuarios u ON u.id = e.usuario_id
+        WHERE r.requiere_revision = 1
         ORDER BY e.dia DESC, e.id DESC
         """,
         (g.usuario["id"],),
@@ -276,7 +278,9 @@ def confirmar_evidencia(entreno_id):
             SELECT p.entreno_id, ?
             FROM evidencias p
             JOIN entrenos e ON e.id = p.entreno_id
+            JOIN estado_evidencias r ON r.entreno_id = p.entreno_id
             WHERE p.entreno_id = ? AND e.usuario_id <> ?
+              AND r.requiere_revision = 1
             """,
             (usuario_id, entreno_id, usuario_id),
         )

@@ -11,7 +11,12 @@
       <h2>{{ prueba.nombre }}</h2>
       <p>{{ prueba.dia }} · {{ origenes[prueba.origen] }}</p>
       <p>{{ prueba.hechas }} de {{ prueba.necesarias }} · {{ prueba.estado | capitalize }}</p>
-
+      {% if prueba.series_dominadas is not none %}
+        <p>{{ prueba.rondas }} rondas completas</p>
+        <p>Series · {{ prueba.series_dominadas }} de dominadas,
+          {{ prueba.series_flexiones }} de flexiones
+          y {{ prueba.series_sentadillas }} de sentadillas.</p>
+      {% endif %}
       {% if prueba.origen == "foto" and prueba.codigo %}
         <p>Código esperado <strong>{{ prueba.codigo }}</strong></p>
       {% endif %}

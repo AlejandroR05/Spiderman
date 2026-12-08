@@ -78,3 +78,21 @@ SELECT e.id AS entreno_id,
 FROM entrenos e
 LEFT JOIN rondas_dominadas d ON d.entreno_id = e.id
 GROUP BY e.id, e.rondas;
+
+CREATE TABLE IF NOT EXISTS registros_atrasados (
+    entreno_id INTEGER PRIMARY KEY
+        REFERENCES evidencias(entreno_id) ON DELETE CASCADE,
+    series_dominadas INTEGER NOT NULL CHECK (series_dominadas >= 0),
+    series_flexiones INTEGER NOT NULL CHECK (series_flexiones >= 0),
+    series_sentadillas INTEGER NOT NULL CHECK (series_sentadillas >= 0)
+);
+
+CREATE VIEW IF NOT EXISTS estado_evidencias AS
+SELECT r.entreno_id, r.necesarias, r.hechas,
+       CASE WHEN a.entreno_id IS NOT NULL OR e.fin_ejercicio = 0
+            THEN r.estado ELSE 'validado' END AS estado,
+       (a.entreno_id IS NOT NULL OR e.fin_ejercicio = 0) AS requiere_revision,
+       a.series_dominadas, a.series_flexiones, a.series_sentadillas
+FROM revision_grupal r
+JOIN entrenos e ON e.id = r.entreno_id
+LEFT JOIN registros_atrasados a ON a.entreno_id = r.entreno_id;

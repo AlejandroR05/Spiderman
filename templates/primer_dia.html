@@ -1,26 +1,52 @@
 {% extends "base.html" %}
 {% block contenido %}
 <section class="portada">
-  <h1>Primer <em>día</em></h1>
-  <p>Lunes 7 de diciembre de 2026</p>
+  <h1>Cargar <em>días anteriores</em></h1>
+  <p>Elige cuándo entrenaste y adjunta la evidencia de ese día.</p>
 </section>
 
 <section class="tarjeta">
-  {% if existente %}
-    <h2>Tu registro del primer día</h2>
-    {% if existente.estado %}
-      <p>Estado <strong>{{ existente.estado | capitalize }}</strong></p>
-      <a href="{{ url_for('reto.ver_evidencia', entreno_id=existente.id) }}">
-        Ver mi evidencia
-      </a>
-    {% else %}
-      <p>Ya iniciaste el reto de ese día desde el temporizador.</p>
+  <form method="get" class="campos">
+    <label>Fecha del entrenamiento
+      <input type="date" name="dia" value="{{ dia }}" max="{{ ayer }}" required>
+    </label>
+    <button class="secundario">Consultar fecha</button>
+  </form>
+</section>
+
+<section class="tarjeta">
+  <h2>Registro del {{ dia }}</h2>
+  {% if existente and existente.estado %}
+    <p>Estado <strong>{{ existente.estado | capitalize }}</strong></p>
+    {% if existente.series_dominadas is not none %}
+      <p>{{ existente.rondas }} rondas completas</p>
+      <p>Series · {{ existente.series_dominadas }} de dominadas,
+        {{ existente.series_flexiones }} de flexiones
+        y {{ existente.series_sentadillas }} de sentadillas.</p>
     {% endif %}
+    <a href="{{ url_for('reto.ver_evidencia', entreno_id=existente.id) }}">Ver mi evidencia</a>
   {% else %}
-    <h2>Ya hice el reto</h2>
-    <p>Adjunta la captura del entrenamiento o la foto original de ese día.</p>
     <form method="post" enctype="multipart/form-data" class="campos">
       <input type="hidden" name="csrf" value="{{ session.csrf }}">
+      <input type="hidden" name="dia" value="{{ dia }}">
+
+      {% if existente %}
+        <p>{{ existente.rondas }} rondas registradas con el reloj.</p>
+      {% else %}
+        <label>Rondas completas
+          <input type="number" name="rondas" min="0" step="1" required>
+        </label>
+      {% endif %}
+
+      <p class="nota">Cada ronda cuenta como una serie de cada ejercicio.
+        Si hiciste series extra, escribe aquí el total de cada ejercicio.</p>
+      {% for ejercicio in ejercicios %}
+        <label>Series de {{ ejercicio }} (opcional)
+          <input type="number" name="series_{{ ejercicio }}"
+                 min="{{ existente.rondas if existente else 0 }}" step="1">
+        </label>
+      {% endfor %}
+
       <label>Tipo de evidencia
         <select name="origen" required>
           <option value="">Selecciona una opción</option>
@@ -32,7 +58,7 @@
       <label>Imagen · máximo 10 MB
         <input type="file" name="imagen" accept="image/*,.heic,.heif" required>
       </label>
-      <button>Enviar registro del primer día</button>
+      <button>Enviar a revisión</button>
     </form>
   {% endif %}
 </section>
