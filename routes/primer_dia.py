@@ -1,10 +1,9 @@
 import hashlib
-import sqlite3
 
 from flask import Blueprint, flash, g, redirect, render_template, request, url_for
 from PIL import Image
 
-from core.db import bd
+from core.db import ERRORES_INTEGRIDAD, bd
 from routes.reto import ORIGENES
 from services.imagenes import preparar_imagen
 
@@ -62,7 +61,7 @@ def registro():
         flash(str(error))
     except (OSError, Image.DecompressionBombError):
         flash("Adjunta una imagen JPEG, PNG, WebP o HEIC válida.")
-    except sqlite3.IntegrityError:
+    except ERRORES_INTEGRIDAD:
         flash("Ya existe un registro para ese día o esa imagen ya se envió.")
     else:
         flash("Registro del primer día enviado. Queda pendiente de revisión.")

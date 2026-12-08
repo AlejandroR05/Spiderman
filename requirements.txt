@@ -2,3 +2,5 @@ Flask>=3.0,<4
 Pillow>=10,<13
 pillow-heif>=0.18,<2
 tzdata
+gunicorn>=23,<28
+turso-serverless==0.1.0; python_version >= "3.10"

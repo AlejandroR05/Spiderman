@@ -1,3 +1,4 @@
+import os
 import secrets
 
 import click
@@ -12,6 +13,7 @@ app.config.update(
     MAX_CONTENT_LENGTH=11 * 1024 * 1024,
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=os.environ.get("RENDER") == "true",
 )
 inicializar_bd(app)
 app.register_blueprint(cuentas)

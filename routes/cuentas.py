@@ -1,6 +1,5 @@
 import re
 import secrets
-import sqlite3
 
 from flask import (
     Blueprint, current_app, flash, g, redirect, render_template,
@@ -8,7 +7,7 @@ from flask import (
 )
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from core.db import bd
+from core.db import ERRORES_INTEGRIDAD, bd
 from services.reloj import ahora_en_colombia
 
 cuentas = Blueprint("cuentas", __name__)
@@ -65,7 +64,7 @@ def acceso():
         except ValueError as error:
             flash(str(error))
             return render_template("acceso.html", registro=True), 400
-        except sqlite3.IntegrityError:
+        except ERRORES_INTEGRIDAD:
             flash("Ese usuario ya existe.")
             return render_template("acceso.html", registro=True), 409
     else:
