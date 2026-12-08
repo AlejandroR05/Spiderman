@@ -1,0 +1,48 @@
+{% macro fotos(nombre) %}
+  <div class="guia-fotos" aria-hidden="true">
+    {% for pose in [0, 1] %}
+      <img src="{{ url_for('static', filename='img/ejercicios/' ~ nombre ~ '-' ~ pose ~ '.jpg') }}"
+           alt="" decoding="async">
+    {% endfor %}
+  </div>
+{% endmacro %}
+
+<section class="tarjeta guias" id="guias-ejercicios" hidden>
+  <h2>Cómo se hacen los ejercicios</h2>
+
+  <div class="guias-grid">
+    <figure>
+      <div id="fotos-dominadas-normales">{{ fotos("dominadas") }}</div>
+
+        <div id="fotos-dominadas-asistidas" class="guia-fotos" hidden>
+        <img id="gif-dominadas-cajon"
+            src="{{ url_for('static', filename='img/ejercicios/dominadas-cajon-inicio.png') }}"
+            data-animado="{{ url_for('static', filename='img/ejercicios/dominadas-cajon.gif') }}"
+            alt="Dominada en barra baja con ambos talones apoyados en un cajón">
+        </div>
+
+      <figcaption>
+        <strong id="titulo-guia-dominadas">Dominadas normales</strong>
+        <p id="texto-guia-dominadas">Sube la barbilla por encima de la barra y baja con control.</p>
+      </figcaption>
+    </figure>
+
+    <figure>
+      {{ fotos("flexiones") }}
+      <figcaption>
+        <strong>Flexiones</strong>
+        <p>Mantén el cuerpo alineado al bajar y subir.</p>
+      </figcaption>
+    </figure>
+
+    <figure>
+      {{ fotos("sentadillas") }}
+      <figcaption>
+        <strong>Sentadillas</strong>
+        <p>Lleva la cadera hacia atrás y mantén los pies apoyados.</p>
+      </figcaption>
+    </figure>
+  </div>
+
+  <button type="button" class="secundario" id="control-guias">Pausar fotos</button>
+</section>

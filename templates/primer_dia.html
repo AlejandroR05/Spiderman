@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block contenido %}
+<section class="portada">
+  <h1>Primer <em>día</em></h1>
+  <p>Lunes 7 de diciembre de 2026</p>
+</section>
+
+<section class="tarjeta">
+  {% if existente %}
+    <h2>Tu registro del primer día</h2>
+    {% if existente.estado %}
+      <p>Estado <strong>{{ existente.estado | capitalize }}</strong></p>
+      <a href="{{ url_for('reto.ver_evidencia', entreno_id=existente.id) }}">
+        Ver mi evidencia
+      </a>
+    {% else %}
+      <p>Ya iniciaste el reto de ese día desde el temporizador.</p>
+    {% endif %}
+  {% else %}
+    <h2>Ya hice el reto</h2>
+    <p>Adjunta la captura del entrenamiento o la foto original de ese día.</p>
+    <form method="post" enctype="multipart/form-data" class="campos">
+      <input type="hidden" name="csrf" value="{{ session.csrf }}">
+      <label>Tipo de evidencia
+        <select name="origen" required>
+          <option value="">Selecciona una opción</option>
+          {% for valor, nombre in origenes.items() %}
+            <option value="{{ valor }}">{{ nombre }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Imagen · máximo 10 MB
+        <input type="file" name="imagen" accept="image/*,.heic,.heif" required>
+      </label>
+      <button>Enviar registro del primer día</button>
+    </form>
+  {% endif %}
+</section>
+{% endblock %}

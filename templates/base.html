@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ session.csrf }}">
+  <title>Reto Spider-Man</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  {% if g.usuario %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/guia_inicio.css') }}">
+  {% endif %}
+</head>
+<body>
+  <header class="barra">
+    <a class="marca" href="{{ url_for('reto.inicio') }}">
+      <span aria-hidden="true">🕷</span> Reto Spider-Man
+    </a>
+    {% if g.usuario %}
+    <nav aria-label="Navegación principal">
+      <a href="{{ url_for('reto.confirmaciones_grupo') }}">Confirmaciones</a>
+      <a href="{{ url_for('cuentas.progreso') }}">Mi progreso</a>
+      <button type="button" class="secundario" id="abrir-guia-inicio"
+              aria-haspopup="dialog" aria-controls="guia-inicio" hidden>Guía</button>
+      <form action="{{ url_for('cuentas.salir') }}" method="post">
+        <input type="hidden" name="csrf" value="{{ session.csrf }}">
+        <button class="secundario">Salir</button>
+      </form>
+    </nav>
+    {% endif %}
+  </header>
+
+  <main>
+    {% for mensaje in get_flashed_messages() %}
+      <p class="aviso" role="status">{{ mensaje }}</p>
+    {% endfor %}
+    {% block contenido %}{% endblock %}
+  </main>
+
+  {% if g.usuario %}
+    {% include "guia_inicio.html" %}
+    <script src="{{ url_for('static', filename='js/guia_inicio.js') }}" defer></script>
+  {% endif %}
+</body>
+</html>

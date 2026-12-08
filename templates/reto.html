@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block contenido %}
+<section class="portada">
+  <h1>Reto <em>Spider-Man</em></h1>
+  <p>{{ g.usuario.nombre }} · {{ dia }} · Hora de Colombia</p>
+</section>
+
+<p>
+  <a href="{{ url_for('primer_dia.registro') }}">Registrar o consultar el primer día</a>
+</p>
+
+<div class="panel">
+  <section class="tarjeta reloj" id="reloj" data-url="{{ url_for('reto.reloj') }}">
+    <div class="reloj-cabecera">
+      <div class="reloj-lectura">
+        <p id="fase" class="fase" aria-live="polite">Cargando reto</p>
+        <div class="tiempo" id="tiempo" role="timer">20:00</div>
+        <p id="restante" hidden></p>
+      </div>
+
+      <canvas id="spider-reto" class="spider-reto"
+              width="300" height="320" aria-hidden="true"></canvas>
+    </div>
+
+    <p><strong id="rondas">0</strong> rondas completadas</p>
+    <p id="resumen-dominadas" class="nota" hidden></p>
+
+    <label id="campo-dominadas">
+      Tipo de dominadas
+      <select id="tipo-dominadas">
+        <option value="">Selecciona una opción</option>
+        <option value="normal">Normales</option>
+        <option value="apoyo">Asistidas con cajón</option>
+      </select>
+    </label>
+
+    <div class="acciones-reloj">
+      <button id="accion" type="button" disabled>Iniciar reto</button>
+      <button id="cancelar-entreno" type="button" class="secundario" hidden>
+        Cancelar entrenamiento
+      </button>
+    </div>
+    <p id="error-reloj" role="status" class="error"></p>
+  </section>
+
+  <section class="tarjeta">
+    <h2>Una ronda</h2>
+    <ul class="ejercicios">
+      <li><strong>5</strong> dominadas</li>
+      <li><strong>10</strong> flexiones</li>
+      <li><strong>15</strong> sentadillas</li>
+    </ul>
+    <p class="nota">Cada descanso dura 1:30. Luego, el reloj de ejercicio continúa automáticamente.</p>
+  </section>
+</div>
+
+{% include "guias_ejercicios.html" %}
+
+<section id="evidencia" class="tarjeta" hidden>
+  <h2>Evidencia del reto</h2>
+  <p>Apple Watch o Garmin: adjunta una captura del entrenamiento donde se vea la fecha.</p>
+  <p>Si entrenaste sin reloj, tómate una foto al terminar con este código escrito en un papel:</p>
+  <p><strong class="codigo" id="codigo"></strong></p>
+
+  <form action="{{ url_for('reto.subir_evidencia') }}" method="post"
+        enctype="multipart/form-data" class="campos">
+    <input type="hidden" name="csrf" value="{{ session.csrf }}">
+    <label>Tipo de evidencia
+      <select name="origen" required>
+        <option value="">Selecciona una opción</option>
+        {% for valor, nombre in origenes.items() %}
+          <option value="{{ valor }}">{{ nombre }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Imagen · máximo 10 MB
+      <input type="file" name="imagen" accept="image/*,.heic,.heif" required>
+    </label>
+    <button>Enviar evidencia</button>
+  </form>
+</section>
+
+<section class="tarjeta">
+  <h2>Equipo de hoy</h2>
+  <table>
+    <thead>
+      <tr><th>Participante</th><th>Rondas</th><th>Estado</th></tr>
+    </thead>
+    <tbody>
+      {% for persona in equipo %}
+        <tr>
+          <td>{{ persona.nombre }}</td>
+          <td>{{ persona.rondas if persona.rondas is not none else "—" }}</td>
+          <td>{{ persona.estado | capitalize }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<script src="{{ url_for('static', filename='js/spider_reto.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/reloj.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/guias_ejercicios.js') }}" defer></script>
+{% endblock %}

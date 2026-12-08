@@ -1,0 +1,45 @@
+<dialog class="guia-inicio" id="guia-inicio" aria-labelledby="guia-titulo"
+        data-cuenta="{{ g.usuario.id }}-{{ g.usuario.nombre }}"
+        data-automatica="{{ 'si' if request.endpoint == 'reto.inicio' else 'no' }}">
+  <h2 id="guia-titulo">Cómo usar el reto</h2>
+  <p class="guia-inicio-avance" id="guia-avance" aria-live="polite">Paso 1 de 5</p>
+
+  <section class="guia-inicio-paso" data-paso>
+    <h3 tabindex="-1">Inicia el entrenamiento</h3>
+    <p>Pulsa <strong>Iniciar reto</strong> cuando estés listo. Tendrás 20 minutos de ejercicio y verás las demostraciones debajo del reloj.</p>
+    <p>Cada ronda son <strong>5 dominadas, 10 flexiones y 15 sentadillas</strong>.</p>
+  </section>
+
+  <section class="guia-inicio-paso" data-paso hidden>
+    <h3 tabindex="-1">Registra una ronda y descansa</h3>
+    <p>Elige <strong>Normales</strong> o <strong>Asistidas con cajón</strong> y pulsa <strong>Completar ronda y descansar</strong>.</p>
+    <p>Después de <strong>1:30</strong>, el reloj de ejercicio continúa desde donde iba. Si empezaste por error, puedes pulsar <strong>Cancelar entrenamiento</strong> mientras está en curso.</p>
+  </section>
+
+  <section class="guia-inicio-paso" data-paso hidden>
+    <h3 tabindex="-1">Adjunta la evidencia</h3>
+    <ul>
+      <li><strong>Apple Watch o Garmin.</strong> Usa la captura del entrenamiento con la fecha visible.</li>
+      <li><strong>Si entrenas sin reloj.</strong> Toma una foto al terminar con el código de la app escrito en un papel.</li>
+    </ul>
+    <p>Envía la imagen ese mismo día, en hora de Colombia. La imagen queda fija al enviarla.</p>
+    <p class="nota"><strong>Registrar o consultar el primer día</strong> es para la sesión del 7 de diciembre de 2026.</p>
+  </section>
+
+  <section class="guia-inicio-paso" data-paso hidden>
+    <h3 tabindex="-1">Confirmen entre todos</h3>
+    <p>En <strong>Confirmaciones</strong>, abre las evidencias de tus amigos y confirma las que correspondan. La tuya aparecerá como <strong>Validado</strong> cuando todos los demás la confirmen.</p>
+  </section>
+
+  <section class="guia-inicio-paso" data-paso hidden>
+    <h3 tabindex="-1">Consulta tu progreso</h3>
+    <p>En <strong>Mi progreso</strong> puedes guardar tu peso y estatura cada mes, comparar tus medidas y ver tus rondas normales y asistidas por fecha.</p>
+    <p>Tus medidas son privadas.</p>
+  </section>
+
+  <footer class="guia-inicio-acciones">
+    <button type="button" class="secundario" id="guia-omitir">Saltar guía</button>
+    <button type="button" class="secundario" id="guia-anterior" disabled>Anterior</button>
+    <button type="button" id="guia-siguiente">Siguiente</button>
+  </footer>
+</dialog>

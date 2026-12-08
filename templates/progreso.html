@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block contenido %}
+<section class="portada">
+  <h1>Mi <em>progreso</em></h1>
+  <p>Tu historial mensual de peso y estatura.</p>
+</section>
+
+<section class="tarjeta">
+  <h2>Medidas de {{ mes }}</h2>
+  <form method="post" class="campos">
+    <input type="hidden" name="csrf" value="{{ session.csrf }}">
+    <div class="doble">
+      <label>Peso en kg
+        <input name="peso" inputmode="decimal" required
+               value="{{ actual.peso if actual else '' }}">
+      </label>
+      <label>Estatura en cm
+        <input name="estatura" inputmode="decimal" required
+               value="{{ actual.estatura if actual else '' }}">
+      </label>
+    </div>
+    <button>Guardar medidas del mes</button>
+  </form>
+</section>
+
+<section class="tarjeta">
+  <h2>Historial</h2>
+  {% if historial|length >= 2 %}
+    <p>
+      Cambio desde {{ historial[1].mes }} hasta {{ historial[0].mes }}.
+      <strong>{{ "%+.1f"|format(historial[0].peso - historial[1].peso) }} kg</strong>
+      · <strong>{{ "%+.1f"|format(historial[0].estatura - historial[1].estatura) }} cm</strong>
+    </p>
+  {% endif %}
+  <table>
+    <thead><tr><th>Mes</th><th>Peso</th><th>Estatura</th></tr></thead>
+    <tbody>
+      {% for medida in historial %}
+        <tr><td>{{ medida.mes }}</td><td>{{ medida.peso }} kg</td><td>{{ medida.estatura }} cm</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+<section class="tarjeta">
+  <h2>Historial de dominadas</h2>
+  {% if entrenos %}
+    <table>
+      <thead>
+        <tr><th>Fecha</th><th>Normales</th><th>Con apoyo</th><th>Sin detalle</th></tr>
+      </thead>
+      <tbody>
+        {% for entreno in entrenos %}
+          <tr>
+            <td>{{ entreno.dia }}</td>
+            <td>{{ entreno.normales }}</td>
+            <td>{{ entreno.con_apoyo }}</td>
+            <td>{{ entreno.sin_detalle }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p class="nota">Los valores corresponden a rondas de cinco dominadas.</p>
+  {% else %}
+    <p class="nota">Tus rondas aparecerán aquí al registrarlas en el reto.</p>
+  {% endif %}
+</section>
+{% endblock %}

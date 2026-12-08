@@ -1,0 +1,55 @@
+.guia-inicio {
+  width: min(34rem, calc(100% - 2rem));
+  max-height: calc(100% - 2rem);
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  padding: clamp(1rem, 4vw, 1.75rem);
+  color: #f5f6ff;
+  background: #141a30;
+  border: 1px solid var(--borde);
+  border-top: 4px solid #f25068;
+  border-radius: 1rem;
+  box-shadow: 0 18px 60px #0008;
+}
+
+.guia-inicio::backdrop {
+  background: #080b18d9;
+}
+
+.guia-inicio h2 {
+  margin-bottom: .35rem;
+}
+
+.guia-inicio-avance {
+  margin-bottom: 1rem;
+  color: #ff99a8;
+  font-size: .9rem;
+  font-weight: 750;
+}
+
+.guia-inicio-paso {
+  padding: 1rem;
+  background: #0e1427;
+  border-radius: .65rem;
+  line-height: 1.5;
+}
+
+.guia-inicio-paso h3 {
+  margin: 0 0 .65rem;
+}
+
+.guia-inicio-paso ul {
+  padding-left: 1.2rem;
+}
+
+.guia-inicio-paso > :last-child {
+  margin-bottom: 0;
+}
+
+.guia-inicio-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: .5rem;
+  margin-top: 1rem;
+}

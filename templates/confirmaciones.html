@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block contenido %}
+<section class="portada">
+  <h1>Confirmaciones</h1>
+  <p>Integrantes registrados · {{ integrantes | map(attribute="nombre") | join(", ") }}</p>
+</section>
+
+<section class="tarjeta">
+  {% for prueba in pruebas %}
+    <article class="revision">
+      <h2>{{ prueba.nombre }}</h2>
+      <p>{{ prueba.dia }} · {{ origenes[prueba.origen] }}</p>
+      <p>{{ prueba.hechas }} de {{ prueba.necesarias }} · {{ prueba.estado | capitalize }}</p>
+
+      {% if prueba.origen == "foto" and prueba.codigo %}
+        <p>Código esperado <strong>{{ prueba.codigo }}</strong></p>
+      {% endif %}
+
+      <a href="{{ url_for('reto.ver_evidencia', entreno_id=prueba.id) }}"
+         target="_blank" rel="noopener">Abrir imagen</a>
+
+      {% if prueba.usuario_id != g.usuario.id and not prueba.ya_confirmo %}
+        <form method="post"
+              action="{{ url_for('reto.confirmar_evidencia', entreno_id=prueba.id) }}">
+          <input type="hidden" name="csrf" value="{{ session.csrf }}">
+          <button>Confirmar evidencia</button>
+        </form>
+      {% endif %}
+    </article>
+  {% else %}
+    <p>Todavía no hay evidencias para revisar.</p>
+  {% endfor %}
+</section>
+{% endblock %}

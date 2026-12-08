@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block contenido %}
+<section class="portada">
+  <h1>Reto <em>Spider-Man</em></h1>
+  <p>20 minutos de ejercicio. Todas las rondas que puedas.</p>
+</section>
+
+<section class="tarjeta acceso">
+  <h2>{{ "Crear cuenta" if registro else "Iniciar sesión" }}</h2>
+  <form method="post" class="campos">
+    <input type="hidden" name="csrf" value="{{ session.csrf }}">
+    <label>Usuario
+      <input name="nombre" autocomplete="username" required maxlength="24">
+    </label>
+    <label>Contraseña
+      <input type="password" name="clave" required maxlength="128"
+             autocomplete="{{ 'new-password' if registro else 'current-password' }}">
+    </label>
+
+    {% if registro %}
+      <label>Código de invitación
+        <input name="invitacion" required>
+      </label>
+      <div class="doble">
+        <label>Peso en kg
+          <input name="peso" inputmode="decimal" placeholder="72,5" required>
+        </label>
+        <label>Estatura en cm
+          <input name="estatura" inputmode="decimal" placeholder="175" required>
+        </label>
+      </div>
+      <p class="nota">Tus medidas son privadas y aparecen en Mi progreso.</p>
+    {% endif %}
+
+    <button>{{ "Crear mi cuenta" if registro else "Entrar" }}</button>
+  </form>
+
+  {% if registro %}
+    <a href="{{ url_for('cuentas.acceso') }}">Ya tengo cuenta</a>
+  {% else %}
+    <a href="{{ url_for('cuentas.acceso', registro=1) }}">Tengo una invitación</a>
+  {% endif %}
+</section>
+{% endblock %}
