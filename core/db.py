@@ -49,11 +49,11 @@ def inicializar_bd(app):
         conexion.executescript(esquema)
         with conexion:
             conexion.execute(
-                "INSERT OR IGNORE INTO configuracion VALUES (1, ?, ?)",
-                (secrets.token_hex(32), secrets.token_urlsafe(12)),
+                "INSERT OR IGNORE INTO configuracion (id, secreto, invitacion) "
+                "VALUES (1, ?, '')",
+                (secrets.token_hex(32),),
             )
         ajustes = conexion.execute(
-            "SELECT secreto, invitacion FROM configuracion WHERE id = 1"
+            "SELECT secreto FROM configuracion WHERE id = 1"
         ).fetchone()
         app.secret_key = ajustes["secreto"]
-        app.config["INVITACION"] = ajustes["invitacion"]

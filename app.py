@@ -58,11 +58,6 @@ def archivo_demasiado_grande(_error):
     return redirect(url_for("reto.inicio"))
 
 
-@app.cli.command("invitacion")
-def mostrar_invitacion():
-    click.echo(app.config["INVITACION"])
-
-
 @app.cli.command("organizador")
 @click.argument("usuario")
 def dar_permiso(usuario):

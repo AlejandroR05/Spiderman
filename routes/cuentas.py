@@ -1,8 +1,7 @@
 import re
-import secrets
 
 from flask import (
-    Blueprint, current_app, flash, g, redirect, render_template,
+    Blueprint, flash, g, redirect, render_template,
     request, session, url_for,
 )
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -40,11 +39,6 @@ def acceso():
 
     if registro:
         try:
-            invitacion = request.form.get("invitacion", "").strip()
-            if not secrets.compare_digest(
-                invitacion.encode(), current_app.config["INVITACION"].encode()
-            ):
-                raise ValueError("Revisa tu código de invitación.")
             if not re.fullmatch(r"[a-z0-9_]{3,24}", nombre):
                 raise ValueError("Usa entre 3 y 24 letras, números o guiones bajos.")
             if not 8 <= len(clave) <= 128:

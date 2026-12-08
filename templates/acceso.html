@@ -18,9 +18,6 @@
     </label>
 
     {% if registro %}
-      <label>Código de invitación
-        <input name="invitacion" required>
-      </label>
       <div class="doble">
         <label>Peso en kg
           <input name="peso" inputmode="decimal" placeholder="72,5" required>
@@ -38,7 +35,7 @@
   {% if registro %}
     <a href="{{ url_for('cuentas.acceso') }}">Ya tengo cuenta</a>
   {% else %}
-    <a href="{{ url_for('cuentas.acceso', registro=1) }}">Tengo una invitación</a>
+    <a href="{{ url_for('cuentas.acceso', registro=1) }}">Crear cuenta</a>
   {% endif %}
 </section>
 {% endblock %}
