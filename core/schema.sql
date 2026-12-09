@@ -35,33 +35,9 @@ CREATE TABLE IF NOT EXISTS evidencias (
     origen TEXT NOT NULL CHECK (origen IN ('apple', 'garmin', 'foto')),
     imagen BLOB NOT NULL,
     huella TEXT NOT NULL UNIQUE,
-    estado TEXT NOT NULL DEFAULT 'pendiente'
+    estado TEXT NOT NULL DEFAULT 'validado'
         CHECK (estado IN ('pendiente', 'validado', 'rechazado'))
 );
-
-CREATE TABLE IF NOT EXISTS confirmaciones (
-    entreno_id INTEGER NOT NULL REFERENCES evidencias(entreno_id),
-    usuario_id INTEGER NOT NULL REFERENCES usuarios(id),
-    PRIMARY KEY (entreno_id, usuario_id)
-);
-
-CREATE VIEW IF NOT EXISTS revision_grupal AS
-WITH conteos AS (
-    SELECT p.entreno_id,
-           (SELECT COUNT(*) FROM usuarios u
-            WHERE u.id <> e.usuario_id) AS necesarias,
-           (SELECT COUNT(*)
-            FROM confirmaciones c
-            JOIN usuarios u ON u.id = c.usuario_id
-            WHERE c.entreno_id = p.entreno_id
-              AND c.usuario_id <> e.usuario_id) AS hechas
-    FROM evidencias p
-    JOIN entrenos e ON e.id = p.entreno_id
-)
-SELECT entreno_id, necesarias, hechas,
-       CASE WHEN necesarias > 0 AND hechas = necesarias
-            THEN 'validado' ELSE 'pendiente' END AS estado
-FROM conteos;
 
 CREATE TABLE IF NOT EXISTS rondas_dominadas (
     entreno_id INTEGER NOT NULL REFERENCES entrenos(id),
@@ -87,12 +63,8 @@ CREATE TABLE IF NOT EXISTS registros_atrasados (
     series_sentadillas INTEGER NOT NULL CHECK (series_sentadillas >= 0)
 );
 
-CREATE VIEW IF NOT EXISTS estado_evidencias AS
-SELECT r.entreno_id, r.necesarias, r.hechas,
-       CASE WHEN a.entreno_id IS NOT NULL OR e.fin_ejercicio = 0
-            THEN r.estado ELSE 'validado' END AS estado,
-       (a.entreno_id IS NOT NULL OR e.fin_ejercicio = 0) AS requiere_revision,
+CREATE VIEW IF NOT EXISTS evidencias_registradas AS
+SELECT p.entreno_id, p.origen, 'validado' AS estado,
        a.series_dominadas, a.series_flexiones, a.series_sentadillas
-FROM revision_grupal r
-JOIN entrenos e ON e.id = r.entreno_id
-LEFT JOIN registros_atrasados a ON a.entreno_id = r.entreno_id;
+FROM evidencias p
+LEFT JOIN registros_atrasados a ON a.entreno_id = p.entreno_id;

@@ -117,7 +117,7 @@ def progreso():
                d.normales, d.con_apoyo, d.sin_detalle
         FROM entrenos e
         JOIN resumen_dominadas d ON d.entreno_id = e.id
-        LEFT JOIN estado_evidencias r ON r.entreno_id = e.id
+        LEFT JOIN evidencias_registradas r ON r.entreno_id = e.id
         WHERE e.usuario_id = ?
         ORDER BY e.dia DESC
         """,

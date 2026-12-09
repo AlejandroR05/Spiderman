@@ -1,5 +1,5 @@
 import hashlib
-from datetime import date, timedelta
+from datetime import date
 
 from flask import Blueprint, flash, g, redirect, render_template, request, url_for
 from PIL import Image
@@ -33,16 +33,17 @@ def leer_cantidad(campo, minimo=0, por_defecto=None):
 
 @primer_dia.route("/primer-dia", methods=["GET", "POST"])
 def registro():
-    ayer = ahora_en_colombia().date() - timedelta(days=1)
+    ahora = ahora_en_colombia()
+    hoy = ahora.date()
     campos = request.form if request.method == "POST" else request.args
 
     try:
-        por_defecto = ayer.isoformat() if request.method == "GET" else ""
+        por_defecto = hoy.isoformat() if request.method == "GET" else ""
         fecha = date.fromisoformat(campos.get("dia", por_defecto))
-        if fecha > ayer:
+        if fecha > hoy:
             raise ValueError
     except ValueError:
-        flash("Selecciona una fecha anterior a hoy.")
+        flash("Elige hoy o una fecha anterior.")
         return redirect(url_for("primer_dia.registro"))
 
     dia = fecha.isoformat()
@@ -50,48 +51,65 @@ def registro():
     conexion = bd()
     existente = conexion.execute(
         """
-        SELECT e.id, e.rondas, p.estado, p.series_dominadas,
+        SELECT e.id, e.rondas, e.fin_ejercicio, p.estado, p.series_dominadas,
                p.series_flexiones, p.series_sentadillas
         FROM entrenos e
-        LEFT JOIN estado_evidencias p ON p.entreno_id = e.id
+        LEFT JOIN evidencias_registradas p ON p.entreno_id = e.id
         WHERE e.usuario_id = ? AND e.dia = ?
         """,
         (usuario_id, dia),
     ).fetchone()
 
+    tiene_evidencia = bool(existente and existente["estado"])
+    de_reloj = bool(existente and existente["fin_ejercicio"] > 0)
+    en_curso = de_reloj and existente["fin_ejercicio"] > ahora.timestamp()
+
     if request.method == "GET":
         return render_template(
             "primer_dia.html",
             dia=dia,
-            ayer=ayer.isoformat(),
+            hoy=hoy.isoformat(),
             existente=existente,
+            tiene_evidencia=tiene_evidencia,
+            de_reloj=de_reloj,
+            en_curso=en_curso,
             ejercicios=EJERCICIOS,
             origenes=ORIGENES,
         )
 
     volver = url_for("primer_dia.registro", dia=dia)
-    if existente and existente["estado"]:
-        flash("Ya enviaste una evidencia para esa fecha.")
+    if en_curso:
+        flash("Termina el entrenamiento con el temporizador antes de guardar la evidencia.")
         return redirect(volver)
 
-    origen = request.form.get("origen")
-    archivo = request.files.get("imagen")
+    accion = "editar" if tiene_evidencia else "subir"
+    if request.form.get("accion", "subir") != accion:
+        flash("El registro cambió. Vuelve a consultar la fecha.")
+        return redirect(volver)
 
     try:
-        if origen not in ORIGENES or not archivo:
-            raise ValueError("Elige el tipo de evidencia y adjunta la imagen.")
-
-        rondas = existente["rondas"] if existente else leer_cantidad("rondas")
+        rondas = existente["rondas"] if de_reloj else leer_cantidad("rondas")
         series = tuple(
             leer_cantidad(f"series_{ejercicio}", minimo=rondas, por_defecto=rondas)
             for ejercicio in EJERCICIOS
         )
-        imagen = preparar_imagen(archivo)
-        huella = hashlib.sha256(imagen).hexdigest()
+
+        if not tiene_evidencia:
+            origen = request.form.get("origen")
+            archivo = request.files.get("imagen")
+            if origen not in ORIGENES or not archivo:
+                raise ValueError("Elige el tipo de evidencia y adjunta la imagen.")
+            imagen = preparar_imagen(archivo)
+            huella = hashlib.sha256(imagen).hexdigest()
 
         with conexion:
             if existente:
                 entreno_id = existente["id"]
+                if not de_reloj:
+                    conexion.execute(
+                        "UPDATE entrenos SET rondas = ? WHERE id = ?",
+                        (rondas, entreno_id),
+                    )
             else:
                 entreno_id = conexion.execute(
                     """
@@ -101,18 +119,24 @@ def registro():
                     (usuario_id, dia, rondas),
                 ).lastrowid
 
-            conexion.execute(
-                """
-                INSERT INTO evidencias(entreno_id, origen, imagen, huella)
-                VALUES (?, ?, ?, ?)
-                """,
-                (entreno_id, origen, imagen, huella),
-            )
+            if not tiene_evidencia:
+                conexion.execute(
+                    """
+                    INSERT INTO evidencias(entreno_id, origen, imagen, huella, estado)
+                    VALUES (?, ?, ?, ?, 'validado')
+                    """,
+                    (entreno_id, origen, imagen, huella),
+                )
+
             conexion.execute(
                 """
                 INSERT INTO registros_atrasados(
                     entreno_id, series_dominadas, series_flexiones, series_sentadillas
                 ) VALUES (?, ?, ?, ?)
+                ON CONFLICT(entreno_id) DO UPDATE SET
+                    series_dominadas = excluded.series_dominadas,
+                    series_flexiones = excluded.series_flexiones,
+                    series_sentadillas = excluded.series_sentadillas
                 """,
                 (entreno_id, *series),
             )
@@ -123,6 +147,9 @@ def registro():
     except ERRORES_INTEGRIDAD:
         flash("Ya hay un registro para esa fecha o esa imagen ya se envió.")
     else:
-        flash("Evidencia enviada. Tus compañeros pueden confirmarla en Confirmaciones.")
+        flash(
+            "Cantidades guardadas." if tiene_evidencia
+            else "Evidencia guardada. Este día ya suma en el reto."
+        )
 
     return redirect(volver)

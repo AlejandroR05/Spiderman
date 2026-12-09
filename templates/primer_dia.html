@@ -1,14 +1,14 @@
 {% extends "base.html" %}
 {% block contenido %}
 <section class="portada">
-  <h1>Cargar <em>días anteriores</em></h1>
-  <p>Elige cuándo entrenaste y adjunta la evidencia de ese día.</p>
+  <h1>Registro <em>manual</em></h1>
+  <p>Registra un entrenamiento de hoy o de días anteriores y corrige tus cantidades cuando lo necesites.</p>
 </section>
 
 <section class="tarjeta">
   <form method="get" class="campos">
     <label>Fecha del entrenamiento
-      <input type="date" name="dia" value="{{ dia }}" max="{{ ayer }}" required>
+      <input type="date" name="dia" value="{{ dia }}" max="{{ hoy }}" required>
     </label>
     <button class="secundario">Consultar fecha</button>
   </form>
@@ -16,49 +16,55 @@
 
 <section class="tarjeta">
   <h2>Registro del {{ dia }}</h2>
-  {% if existente and existente.estado %}
-    <p>Estado <strong>{{ existente.estado | capitalize }}</strong></p>
-    {% if existente.series_dominadas is not none %}
-      <p>{{ existente.rondas }} rondas completas</p>
-      <p>Series · {{ existente.series_dominadas }} de dominadas,
-        {{ existente.series_flexiones }} de flexiones
-        y {{ existente.series_sentadillas }} de sentadillas.</p>
-    {% endif %}
-    <a href="{{ url_for('reto.ver_evidencia', entreno_id=existente.id) }}">Ver mi evidencia</a>
+  {% if tiene_evidencia %}
+    <p>Estado <strong>Validado</strong></p>
+    <p><a href="{{ url_for('reto.ver_evidencia', entreno_id=existente.id) }}"
+          target="_blank" rel="noopener">Ver mi evidencia</a></p>
+  {% endif %}
+
+  {% if en_curso %}
+    <p>Hay un entrenamiento en curso para esta fecha. Cuando termine el temporizador, podrás guardar la evidencia.</p>
+    <a href="{{ url_for('reto.inicio') }}">Volver al reto</a>
   {% else %}
     <form method="post" enctype="multipart/form-data" class="campos">
       <input type="hidden" name="csrf" value="{{ session.csrf }}">
       <input type="hidden" name="dia" value="{{ dia }}">
+      <input type="hidden" name="accion" value="{{ 'editar' if tiene_evidencia else 'subir' }}">
 
-      {% if existente %}
+      {% if de_reloj %}
         <p>{{ existente.rondas }} rondas registradas con el reloj.</p>
       {% else %}
         <label>Rondas completas
-          <input type="number" name="rondas" min="0" step="1" required>
+          <input type="number" name="rondas" min="0" step="1" inputmode="numeric"
+                 value="{{ existente.rondas if existente else '' }}" required>
         </label>
       {% endif %}
 
-      <p class="nota">Cada ronda cuenta como una serie de cada ejercicio.
-        Si hiciste series extra, escribe aquí el total de cada ejercicio.</p>
+      <p class="nota">Cada ronda incluye una serie de cada ejercicio. Deja vacío el
+        campo de un ejercicio para usar el total de rondas.</p>
       {% for ejercicio in ejercicios %}
+        {% set total = existente['series_' ~ ejercicio] if existente else none %}
         <label>Series de {{ ejercicio }} (opcional)
-          <input type="number" name="series_{{ ejercicio }}"
-                 min="{{ existente.rondas if existente else 0 }}" step="1">
+          <input type="number" name="series_{{ ejercicio }}" min="{{ existente.rondas if de_reloj else 0 }}"
+                 step="1" inputmode="numeric" value="{{ total if total is not none and total != existente.rondas else '' }}"
+                 placeholder="Igual a las rondas">
         </label>
       {% endfor %}
 
-      <label>Tipo de evidencia
-        <select name="origen" required>
-          <option value="">Selecciona una opción</option>
-          {% for valor, nombre in origenes.items() %}
-            <option value="{{ valor }}">{{ nombre }}</option>
-          {% endfor %}
-        </select>
-      </label>
-      <label>Imagen · máximo 10 MB
-        <input type="file" name="imagen" accept="image/*,.heic,.heif" required>
-      </label>
-      <button>Enviar a revisión</button>
+      {% if not tiene_evidencia %}
+        <label>Tipo de evidencia
+          <select name="origen" required>
+            <option value="">Selecciona una opción</option>
+            {% for valor, nombre in origenes.items() %}
+              <option value="{{ valor }}">{{ nombre }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>Imagen · máximo 10 MB
+          <input type="file" name="imagen" accept="image/*,.heic,.heif" required>
+        </label>
+      {% endif %}
+      <button>{{ 'Guardar cantidades' if tiene_evidencia else 'Guardar evidencia' }}</button>
     </form>
   {% endif %}
 </section>

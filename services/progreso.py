@@ -4,7 +4,6 @@ from datetime import date, timedelta
 DIAS = ("Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom")
 ESTADOS = {
     "validado": ("Validado", "✓"),
-    "pendiente": ("En revisión", "…"),
     "falta": ("Falta evidencia", "!"),
     "activo": ("En curso", "↻"),
     "libre": ("Sin registro", "—"),
@@ -49,7 +48,7 @@ def tabla_semanal(conexion, lunes, corte):
         SELECT u.id, u.nombre, e.rondas, r.estado
         FROM usuarios u
         LEFT JOIN entrenos e ON e.usuario_id = u.id AND e.dia BETWEEN ? AND ?
-        LEFT JOIN estado_evidencias r ON r.entreno_id = e.id
+        LEFT JOIN evidencias_registradas r ON r.entreno_id = e.id
         """,
         (lunes.isoformat(), corte.isoformat()),
     ).fetchall()
@@ -63,15 +62,12 @@ def tabla_semanal(conexion, lunes, corte):
                 "nombre": fila["nombre"],
                 "puntos": 0,
                 "rondas": 0,
-                "pendientes": 0,
             }
 
         participante = por_usuario[usuario]
         if fila["estado"] == "validado":
             participante["puntos"] += 1
             participante["rondas"] += fila["rondas"]
-        elif fila["estado"] == "pendiente":
-            participante["pendientes"] += 1
 
     posiciones = sorted(
         por_usuario.values(),
@@ -114,8 +110,8 @@ def progreso_entrenamiento(registros, ahora):
             estado = "futuro"
         elif fila is None:
             estado = "libre"
-        elif fila["estado"] in ("validado", "pendiente"):
-            estado = fila["estado"]
+        elif fila["estado"] == "validado":
+            estado = "validado"
         elif fila["fin_ejercicio"] > instante:
             estado = "activo"
         else:

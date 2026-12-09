@@ -2,7 +2,7 @@
 {% set clasificados = posiciones | selectattr("puesto") | list %}
 {% set podio = clasificados | selectattr("puesto", "le", 3) | list %}
 {% set resto = clasificados | selectattr("puesto", "gt", 3) | list %}
-{% set pendientes = posiciones | rejectattr("puesto") | list %}
+{% set sin_puesto = posiciones | rejectattr("puesto") | list %}
 {% set villanos = (
   ("duende", "Duende Verde", "Planeador"),
   ("arena", "Hombre de Arena", "Tormenta de arena"),
@@ -29,9 +29,6 @@
       <dl class="marca-posicion">
         <div><dt>Puntos</dt><dd>{{ p.puntos }}</dd></div>
         <div><dt>Rondas</dt><dd>{{ p.rondas }}</dd></div>
-        {% if p.pendientes %}
-          <div><dt>Pendientes</dt><dd>{{ p.pendientes }}</dd></div>
-        {% endif %}
       </dl>
     </div>
   </li>
@@ -74,23 +71,21 @@
   </section>
 {% endif %}
 
-{% if pendientes %}
+{% if sin_puesto %}
   <section class="tarjeta">
     <h2>Participantes sin puesto</h2>
     <ul class="participantes-sin-puesto">
-      {% for p in pendientes %}
+      {% for p in sin_puesto %}
         <li><strong>{{ p.nombre }}</strong>
-          <span class="nota">{{ p.pendientes }} {{ "pendiente" if p.pendientes == 1 else "pendientes" }}
-            {% if not p.pendientes %}· Sin días validados{% endif %}
-          </span>
+          <span class="nota">Sin días validados</span>
         </li>
       {% endfor %}
     </ul>
   </section>
 {% endif %}
 
-<p class="nota">Cada día validado suma un punto. Las rondas validadas desempatan.</p>
-<a href="{{ url_for('reto.confirmaciones_grupo') }}">Revisar evidencias atrasadas</a>
+<p class="nota">Cada día con evidencia suma un punto. Las rondas desempatan.</p>
+<a href="{{ url_for('reto.evidencias_del_equipo') }}">Ver evidencias del equipo</a>
 {% if clasificados %}
   <script src="{{ url_for('static', filename='js/podio.js') }}" defer></script>
 {% endif %}

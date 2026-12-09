@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% block contenido %}
 <section class="portada">
-  <h1>Confirmaciones</h1>
-  <p>Integrantes registrados · {{ integrantes | map(attribute="nombre") | join(", ") }}</p>
+  <h1>Evidencias <em>del equipo</em></h1>
+  <p>Cada entrenamiento con evidencia cuenta desde que se guarda.</p>
 </section>
 
 <section class="tarjeta">
@@ -10,9 +10,10 @@
     <article class="revision">
       <h2>{{ prueba.nombre }}</h2>
       <p>{{ prueba.dia }} · {{ origenes[prueba.origen] }}</p>
-      <p>{{ prueba.hechas }} de {{ prueba.necesarias }} · {{ prueba.estado | capitalize }}</p>
-      {% if prueba.series_dominadas is not none %}
+      {% if prueba.series_dominadas is not none or prueba.rondas or prueba.fin_ejercicio > 0 %}
         <p>{{ prueba.rondas }} rondas completas</p>
+      {% endif %}
+      {% if prueba.series_dominadas is not none %}
         <p>Series · {{ prueba.series_dominadas }} de dominadas,
           {{ prueba.series_flexiones }} de flexiones
           y {{ prueba.series_sentadillas }} de sentadillas.</p>
@@ -20,20 +21,14 @@
       {% if prueba.origen == "foto" and prueba.codigo %}
         <p>Código esperado <strong>{{ prueba.codigo }}</strong></p>
       {% endif %}
-
-      <a href="{{ url_for('reto.ver_evidencia', entreno_id=prueba.id) }}"
-         target="_blank" rel="noopener">Abrir imagen</a>
-
-      {% if prueba.usuario_id != g.usuario.id and not prueba.ya_confirmo %}
-        <form method="post"
-              action="{{ url_for('reto.confirmar_evidencia', entreno_id=prueba.id) }}">
-          <input type="hidden" name="csrf" value="{{ session.csrf }}">
-          <button>Confirmar evidencia</button>
-        </form>
+      <p><a href="{{ url_for('reto.ver_evidencia', entreno_id=prueba.id) }}"
+            target="_blank" rel="noopener">Abrir imagen</a></p>
+      {% if prueba.usuario_id == g.usuario.id and prueba.dia <= hoy %}
+        <p><a href="{{ url_for('primer_dia.registro', dia=prueba.dia) }}">Editar mis cantidades</a></p>
       {% endif %}
     </article>
   {% else %}
-    <p>Todavía no hay evidencias para revisar.</p>
+    <p>Todavía no hay evidencias.</p>
   {% endfor %}
 </section>
 {% endblock %}

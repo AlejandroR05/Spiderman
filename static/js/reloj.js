@@ -7,6 +7,7 @@ const boton = document.querySelector("#accion");
 const cancelarEntreno = document.querySelector("#cancelar-entreno");
 const guiasDuranteReto = document.querySelector("#guias-ejercicios");
 const tipoDominadas = document.querySelector("#tipo-dominadas");
+const campoDominadas = document.querySelector("#campo-dominadas");
 const resumenDominadas = document.querySelector("#resumen-dominadas");
 const errorReloj = document.querySelector("#error-reloj");
 const evidencia = document.querySelector("#evidencia");
@@ -83,6 +84,7 @@ function pintar() {
   const descansando = Boolean(entreno && ahora < entreno.fin_descanso);
   const terminado = Boolean(entreno && ahora >= entreno.fin_ejercicio);
   const retoActivo = Boolean(entreno && !terminado);
+  const registroManual = entreno?.fin_ejercicio === 0 && entreno.estado === "validado";
   window.avisosReto?.actualizar(
     ahora,
     entreno?.fin_descanso ?? 0,
@@ -98,7 +100,8 @@ function pintar() {
     guiasDuranteReto.hidden = guiasOcultas;
   }
 
-  const textoFase = terminado ? "Ejercicio completo"
+  const textoFase = registroManual ? "Entrenamiento registrado"
+    : terminado ? "Ejercicio completo"
     : descansando ? "Descanso" : entreno ? "Ejercicio" : "Listo para empezar";
   if (fase.textContent !== textoFase) fase.textContent = textoFase;
 
@@ -122,13 +125,15 @@ function pintar() {
     asistida: tipoDominadas.value === "apoyo",
   });
 
+  tiempo.hidden = registroManual;
   tiempo.textContent = formato(descansando ? entreno.fin_descanso - ahora : ejercicio);
   restante.hidden = !descansando;
   restante.textContent = `Ejercicio restante · ${formato(ejercicio)}`;
   rondas.textContent = entreno?.rondas ?? 0;
 
-  resumenDominadas.hidden = !entreno?.rondas;
-  if (entreno?.rondas) {
+  campoDominadas.hidden = registroManual;
+  resumenDominadas.hidden = registroManual || !entreno?.rondas;
+  if (!resumenDominadas.hidden) {
     const sinDetalle = entreno.sin_detalle ? ` · ${entreno.sin_detalle} sin detalle` : "";
     resumenDominadas.textContent =
       `Rondas por tipo: ${entreno.normales} normales · ${entreno.con_apoyo} con apoyo${sinDetalle}`;
@@ -150,9 +155,7 @@ function pintar() {
 
     const textoResumen = entreno.estado === "validado"
       ? "Evidencia validada. Este día ya suma en la tabla."
-      : entreno.estado === "pendiente"
-        ? "Evidencia en revisión."
-        : "Adjunta tu evidencia para sumar este día.";
+      : "Adjunta tu evidencia para sumar este día.";
     if (estadoResumen.textContent !== textoResumen) estadoResumen.textContent = textoResumen;
   }
 

@@ -50,7 +50,7 @@ def inicio():
         """
         SELECT e.dia
         FROM entrenos e
-        JOIN estado_evidencias r ON r.entreno_id = e.id
+        JOIN evidencias_registradas r ON r.entreno_id = e.id
         WHERE e.usuario_id = ? AND e.dia <= ? AND r.estado = 'validado'
         """,
         (g.usuario["id"], dia),
@@ -67,7 +67,7 @@ def inicio():
                END) AS estado
         FROM usuarios u
         LEFT JOIN entrenos e ON e.usuario_id = u.id AND e.dia = ?
-        LEFT JOIN estado_evidencias r ON r.entreno_id = e.id
+        LEFT JOIN evidencias_registradas r ON r.entreno_id = e.id
         ORDER BY u.nombre
         """,
         (ahora.timestamp(), dia),
@@ -213,7 +213,7 @@ def reloj():
                d.normales, d.con_apoyo, d.sin_detalle
         FROM entrenos e
         JOIN resumen_dominadas d ON d.entreno_id = e.id
-        LEFT JOIN estado_evidencias r ON r.entreno_id = e.id
+        LEFT JOIN evidencias_registradas r ON r.entreno_id = e.id
         WHERE e.usuario_id = ? AND e.dia = ?
         """,
         (usuario_id, dia),
@@ -246,8 +246,8 @@ def subir_evidencia():
     with conexion:
         cambio = conexion.execute(
             """
-            INSERT OR IGNORE INTO evidencias(entreno_id, origen, imagen, huella)
-            SELECT id, ?, ?, ?
+            INSERT OR IGNORE INTO evidencias(entreno_id, origen, imagen, huella, estado)
+            SELECT id, ?, ?, ?, 'validado'
             FROM entrenos
             WHERE usuario_id = ? AND dia = ? AND fin_ejercicio <= ?
             """,
@@ -285,59 +285,27 @@ def ver_evidencia(entreno_id):
     return Response(prueba["imagen"], mimetype="image/jpeg")
 
 
-@reto.get("/confirmaciones")
-def confirmaciones_grupo():
-    conexion = bd()
-
-    integrantes = conexion.execute(
-        "SELECT nombre FROM usuarios ORDER BY nombre"
-    ).fetchall()
-
-    pruebas = conexion.execute(
+@reto.get("/evidencias")
+def evidencias_del_equipo():
+    pruebas = bd().execute(
         """
-        SELECT e.id, e.dia, e.codigo, e.usuario_id, u.nombre, e.rondas,
-               r.series_dominadas, r.series_flexiones, r.series_sentadillas,
-               p.origen, r.necesarias, r.hechas, r.estado,
-               EXISTS (
-                   SELECT 1
-                   FROM confirmaciones c
-                   WHERE c.entreno_id = e.id AND c.usuario_id = ?
-               ) AS ya_confirmo
-        FROM evidencias p
-        JOIN estado_evidencias r ON r.entreno_id = p.entreno_id
+        SELECT e.id, e.dia, e.codigo, e.usuario_id, e.rondas, e.fin_ejercicio,
+               u.nombre, p.origen, p.series_dominadas, p.series_flexiones,
+               p.series_sentadillas
+        FROM evidencias_registradas p
         JOIN entrenos e ON e.id = p.entreno_id
         JOIN usuarios u ON u.id = e.usuario_id
-        WHERE r.requiere_revision = 1
         ORDER BY e.dia DESC, e.id DESC
         """,
-        (g.usuario["id"],),
     ).fetchall()
-
     return render_template(
         "confirmaciones.html",
-        integrantes=integrantes,
         pruebas=pruebas,
         origenes=ORIGENES,
+        hoy=ahora_en_colombia().date().isoformat(),
     )
 
 
-@reto.post("/evidencia/<int:entreno_id>/confirmar")
-def confirmar_evidencia(entreno_id):
-    conexion = bd()
-    usuario_id = g.usuario["id"]
-
-    with conexion:
-        conexion.execute(
-            """
-            INSERT OR IGNORE INTO confirmaciones(entreno_id, usuario_id)
-            SELECT p.entreno_id, ?
-            FROM evidencias p
-            JOIN entrenos e ON e.id = p.entreno_id
-            JOIN estado_evidencias r ON r.entreno_id = p.entreno_id
-            WHERE p.entreno_id = ? AND e.usuario_id <> ?
-              AND r.requiere_revision = 1
-            """,
-            (usuario_id, entreno_id, usuario_id),
-        )
-
-    return redirect(url_for("reto.confirmaciones_grupo"))
+@reto.get("/confirmaciones")
+def confirmaciones_grupo():
+    return redirect(url_for("reto.evidencias_del_equipo"))
