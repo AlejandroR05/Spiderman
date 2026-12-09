@@ -3,21 +3,29 @@
 {% set podio = clasificados | selectattr("puesto", "le", 3) | list %}
 {% set resto = clasificados | selectattr("puesto", "gt", 3) | list %}
 {% set pendientes = posiciones | rejectattr("puesto") | list %}
-{% set villanos = ("Duende", "Simbionte", "Doctor Mecánico", "Espectro") %}
+{% set villanos = (
+  ("duende", "Duende Verde", "Planeador"),
+  ("arena", "Hombre de Arena", "Tormenta de arena"),
+  ("octopus", "Doctor Octopus", "Cuatro brazos mecánicos"),
+  ("venom", "Venom", "Simbionte")
+) %}
 
 {% macro ficha(p) %}
   {% set es_lider = p.puesto == 1 %}
-  {% set villano = (p.puesto - 2) % (villanos | length) %}
+  {% set villano = villanos[(p.puesto - 2) % (villanos | length)] %}
   <li class="ficha-posicion puesto-{{ p.puesto }}{{ ' ficha-propia' if p.id == g.usuario.id else '' }}">
     <div class="escena-posicion">
       <span class="numero-posicion"><span class="solo-lector">Puesto </span>{{ p.puesto }}°</span>
       <canvas class="duelo-podio" width="320" height="176"
-              data-puesto="{{ p.puesto }}" data-villano="{{ villano }}"
+              data-puesto="{{ p.puesto }}" data-villano="{{ 'spider' if es_lider else villano[0] }}"
               aria-hidden="true"></canvas>
     </div>
     <div class="ficha-posicion-info">
       <h3>{{ p.nombre }}</h3>
-      <p class="personaje-posicion">{{ "Spider-Man" if es_lider else villanos[villano] }}</p>
+      <p class="personaje-posicion">
+        {{ "Spider-Man" if es_lider else villano[1] }}
+        {% if not es_lider %}<span class="rasgo-posicion">· {{ villano[2] }}</span>{% endif %}
+      </p>
       <dl class="marca-posicion">
         <div><dt>Puntos</dt><dd>{{ p.puntos }}</dd></div>
         <div><dt>Rondas</dt><dd>{{ p.rondas }}</dd></div>
