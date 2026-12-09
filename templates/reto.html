@@ -10,7 +10,8 @@
 </p>
 
 <div class="panel">
-  <section class="tarjeta reloj" id="reloj" data-url="{{ url_for('reto.reloj') }}">
+  <section class="tarjeta reloj" id="reloj" data-url="{{ url_for('reto.reloj') }}"
+           data-duracion-descanso="{{ duracion_descanso }}">
     <div class="reloj-cabecera">
       <div class="reloj-lectura">
         <p id="fase" class="fase" aria-live="polite">Cargando reto</p>
@@ -55,31 +56,42 @@
   </section>
 </div>
 
-{% include "guias_ejercicios.html" %}
+<section id="resumen-entreno" class="tarjeta resumen-entreno" aria-labelledby="titulo-resumen" hidden>
+  <h2 id="titulo-resumen">Entrenamiento completado</h2>
+  <dl class="metricas-entreno">
+    <div><dt>Rondas completas</dt><dd id="resumen-rondas">0</dd></div>
+    <div><dt>Tiempo activo</dt><dd id="resumen-activo">20:00</dd></div>
+    <div><dt>Descanso total</dt><dd id="resumen-descanso">00:00</dd></div>
+  </dl>
+  <p class="nota" id="estado-resumen" role="status"></p>
+  <div id="evidencia" hidden>
+    <h3>Evidencia del reto</h3>
+    <p>Apple Watch o Garmin: adjunta una captura del entrenamiento donde se vea la fecha.</p>
+    <p>Si entrenaste sin reloj, tómate una foto al terminar con este código escrito en un papel:</p>
+    <p><strong class="codigo" id="codigo"></strong></p>
 
-<section id="evidencia" class="tarjeta" hidden>
-  <h2>Evidencia del reto</h2>
-  <p>Apple Watch o Garmin: adjunta una captura del entrenamiento donde se vea la fecha.</p>
-  <p>Si entrenaste sin reloj, tómate una foto al terminar con este código escrito en un papel:</p>
-  <p><strong class="codigo" id="codigo"></strong></p>
+    <form action="{{ url_for('reto.subir_evidencia') }}" method="post"
+          enctype="multipart/form-data" class="campos">
+      <input type="hidden" name="csrf" value="{{ session.csrf }}">
+      <label>Tipo de evidencia
+        <select name="origen" required>
+          <option value="">Selecciona una opción</option>
+          {% for valor, nombre in origenes.items() %}
+            <option value="{{ valor }}">{{ nombre }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Imagen · máximo 10 MB
+        <input type="file" name="imagen" accept="image/*,.heic,.heif" required>
+      </label>
+      <button>Enviar evidencia</button>
+    </form>
+  </div>
 
-  <form action="{{ url_for('reto.subir_evidencia') }}" method="post"
-        enctype="multipart/form-data" class="campos">
-    <input type="hidden" name="csrf" value="{{ session.csrf }}">
-    <label>Tipo de evidencia
-      <select name="origen" required>
-        <option value="">Selecciona una opción</option>
-        {% for valor, nombre in origenes.items() %}
-          <option value="{{ valor }}">{{ nombre }}</option>
-        {% endfor %}
-      </select>
-    </label>
-    <label>Imagen · máximo 10 MB
-      <input type="file" name="imagen" accept="image/*,.heic,.heif" required>
-    </label>
-    <button>Enviar evidencia</button>
-  </form>
+  <p class="enlace-posiciones"><a href="{{ url_for('reto.posiciones') }}">Ver tabla de posiciones</a></p>
 </section>
+
+{% include "guias_ejercicios.html" %}
 
 <section class="tarjeta">
   <h2>Equipo de hoy</h2>

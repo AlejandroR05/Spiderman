@@ -1,5 +1,6 @@
 import hashlib
 import secrets
+from datetime import date, timedelta
 
 from flask import (
     Blueprint,
@@ -17,6 +18,7 @@ from PIL import Image
 
 from core.db import bd
 from services.imagenes import preparar_imagen
+from services.progreso import lunes_de, tabla_semanal
 from services.reloj import DESCANSO, EJERCICIO, ahora_en_colombia, estado_del_reloj
 
 reto = Blueprint("reto", __name__)
@@ -75,7 +77,33 @@ def inicio():
         origenes=ORIGENES,
         avatar_alto=avatar_alto,
         avatar_ancho=avatar_ancho,
+        duracion_descanso=DESCANSO,
     )
+
+
+@reto.get("/posiciones")
+def posiciones():
+    hoy = ahora_en_colombia().date()
+    elegida = request.args.get("semana")
+    try:
+        fecha = date.fromisoformat(elegida) if elegida else hoy
+    except ValueError:
+        fecha = hoy
+
+    lunes = lunes_de(min(fecha, hoy))
+    domingo = lunes + timedelta(days=6)
+    siguiente = lunes + timedelta(weeks=1)
+    anterior = lunes - timedelta(weeks=1) if lunes.toordinal() > 7 else None
+
+    return render_template(
+        "posiciones.html",
+        posiciones=tabla_semanal(bd(), lunes, min(domingo, hoy)),
+        lunes=lunes,
+        domingo=domingo,
+        anterior=anterior,
+        siguiente=siguiente if siguiente <= hoy else None,
+    )
+
 
 @reto.route("/api/reloj", methods=["GET", "POST"])
 def reloj():

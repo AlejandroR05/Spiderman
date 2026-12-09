@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% set clasificados = posiciones | selectattr("puesto") | list %}
+{% set podio = clasificados | selectattr("puesto", "le", 3) | list %}
+{% set resto = clasificados | selectattr("puesto", "gt", 3) | list %}
+{% set pendientes = posiciones | rejectattr("puesto") | list %}
+{% set villanos = ("Duende", "Simbionte", "Doctor Mecánico", "Espectro") %}
+
+{% macro ficha(p) %}
+  {% set es_lider = p.puesto == 1 %}
+  {% set villano = (p.puesto - 2) % (villanos | length) %}
+  <li class="ficha-posicion puesto-{{ p.puesto }}{{ ' ficha-propia' if p.id == g.usuario.id else '' }}">
+    <div class="escena-posicion">
+      <span class="numero-posicion"><span class="solo-lector">Puesto </span>{{ p.puesto }}°</span>
+      <canvas class="duelo-podio" width="320" height="176"
+              data-puesto="{{ p.puesto }}" data-villano="{{ villano }}"
+              aria-hidden="true"></canvas>
+    </div>
+    <div class="ficha-posicion-info">
+      <h3>{{ p.nombre }}</h3>
+      <p class="personaje-posicion">{{ "Spider-Man" if es_lider else villanos[villano] }}</p>
+      <dl class="marca-posicion">
+        <div><dt>Puntos</dt><dd>{{ p.puntos }}</dd></div>
+        <div><dt>Rondas</dt><dd>{{ p.rondas }}</dd></div>
+        {% if p.pendientes %}
+          <div><dt>Pendientes</dt><dd>{{ p.pendientes }}</dd></div>
+        {% endif %}
+      </dl>
+    </div>
+  </li>
+{% endmacro %}
+
+{% block contenido %}
+<section class="portada portada-podio">
+  <h1>Podio <em>del reto</em></h1>
+  <p>{{ lunes.strftime("%d/%m/%Y") }} al {{ domingo.strftime("%d/%m/%Y") }} · Hora de Colombia</p>
+</section>
+
+<nav class="semanas-posiciones" aria-label="Cambiar semana">
+  {% if anterior %}
+    <a href="{{ url_for('reto.posiciones', semana=anterior.isoformat()) }}">← Semana anterior</a>
+  {% endif %}
+  <a href="{{ url_for('reto.posiciones') }}">Semana actual</a>
+  {% if siguiente %}
+    <a href="{{ url_for('reto.posiciones', semana=siguiente.isoformat()) }}">Semana siguiente →</a>
+  {% endif %}
+</nav>
+
+{% if podio %}
+  {% set tres = (podio | map(attribute="puesto") | list) == [1, 2, 3] %}
+  <ol class="podio {{ 'podio-escalonado' if tres else 'podio-libre' }}" aria-label="Podio de la semana">
+    {% for p in podio %}{{ ficha(p) }}{% endfor %}
+  </ol>
+{% else %}
+  <section class="tarjeta">
+    <h2>El podio está por empezar</h2>
+    <p class="nota">El primer entrenamiento validado abre la clasificación de la semana.</p>
+  </section>
+{% endif %}
+
+{% if resto %}
+  <section aria-labelledby="otras-posiciones">
+    <h2 id="otras-posiciones">Más posiciones</h2>
+    <ol class="podio podio-libre" aria-label="Más posiciones de la semana">
+      {% for p in resto %}{{ ficha(p) }}{% endfor %}
+    </ol>
+  </section>
+{% endif %}
+
+{% if pendientes %}
+  <section class="tarjeta">
+    <h2>Participantes sin puesto</h2>
+    <ul class="participantes-sin-puesto">
+      {% for p in pendientes %}
+        <li><strong>{{ p.nombre }}</strong>
+          <span class="nota">{{ p.pendientes }} {{ "pendiente" if p.pendientes == 1 else "pendientes" }}
+            {% if not p.pendientes %}· Sin días validados{% endif %}
+          </span>
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
+{% endif %}
+
+<p class="nota">Cada día validado suma un punto. Las rondas validadas desempatan.</p>
+<a href="{{ url_for('reto.confirmaciones_grupo') }}">Revisar evidencias atrasadas</a>
+{% if clasificados %}
+  <script src="{{ url_for('static', filename='js/podio.js') }}" defer></script>
+{% endif %}
+{% endblock %}

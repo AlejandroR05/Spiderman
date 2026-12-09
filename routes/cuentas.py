@@ -7,6 +7,7 @@ from flask import (
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from core.db import ERRORES_INTEGRIDAD, bd
+from services.progreso import progreso_entrenamiento
 from services.reloj import ahora_en_colombia
 
 cuentas = Blueprint("cuentas", __name__)
@@ -84,7 +85,8 @@ def salir():
 @cuentas.route("/progreso", methods=["GET", "POST"])
 def progreso():
     conexion = bd()
-    mes = ahora_en_colombia().strftime("%Y-%m")
+    ahora = ahora_en_colombia()
+    mes = ahora.strftime("%Y-%m")
     usuario_id = g.usuario["id"]
 
     if request.method == "POST":
@@ -109,12 +111,14 @@ def progreso():
         (usuario_id,),
     ).fetchall()
     actual = historial[0] if historial and historial[0]["mes"] == mes else None
-    entrenos = conexion.execute(
+    registros = conexion.execute(
         """
-        SELECT e.dia, d.normales, d.con_apoyo, d.sin_detalle
+        SELECT e.dia, e.fin_ejercicio, e.rondas, r.estado,
+               d.normales, d.con_apoyo, d.sin_detalle
         FROM entrenos e
         JOIN resumen_dominadas d ON d.entreno_id = e.id
-        WHERE e.usuario_id = ? AND e.rondas > 0
+        LEFT JOIN estado_evidencias r ON r.entreno_id = e.id
+        WHERE e.usuario_id = ?
         ORDER BY e.dia DESC
         """,
         (usuario_id,),
@@ -125,5 +129,6 @@ def progreso():
         historial=historial,
         actual=actual,
         mes=mes,
-        entrenos=entrenos,
+        entrenos=[fila for fila in registros if fila["rondas"] > 0],
+        progreso=progreso_entrenamiento(registros, ahora),
     )

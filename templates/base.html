@@ -6,6 +6,9 @@
   <meta name="csrf-token" content="{{ session.csrf }}">
   <title>Reto Spider-Man</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  {% if request.endpoint == "reto.posiciones" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/podio.css') }}">
+  {% endif %}
   {% if g.usuario %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/guia_inicio.css') }}">
   {% endif %}
@@ -17,6 +20,7 @@
     </a>
     {% if g.usuario %}
     <nav aria-label="Navegación principal">
+      <a href="{{ url_for('reto.posiciones') }}">Posiciones</a>
       <a href="{{ url_for('reto.confirmaciones_grupo') }}">Confirmaciones</a>
       <a href="{{ url_for('cuentas.progreso') }}">Mi progreso</a>
       <button type="button" class="secundario" id="abrir-guia-inicio"

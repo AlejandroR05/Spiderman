@@ -40,6 +40,31 @@
     linea(codo, mano, 12 * ancho, rojo);
   }
 
+  function dibujarAgua(hombro, cabeza, ancho, sorbo) {
+    const inclinacion = 1.05;
+    const manoBaja = [hombro[0] + 16 * ancho, hombro[1] + 65];
+    const manoAlta = [
+      cabeza[0] + 13 + 33 * Math.sin(inclinacion),
+      cabeza[1] + 22 + 33 * Math.cos(inclinacion),
+    ];
+    const mano = [
+      manoBaja[0] + (manoAlta[0] - manoBaja[0]) * sorbo,
+      manoBaja[1] + (manoAlta[1] - manoBaja[1]) * sorbo,
+    ];
+    const codo = [hombro[0] + (16 + 10 * sorbo) * ancho, hombro[1] + 39 - 28 * sorbo];
+    brazo(hombro, codo, mano, ancho);
+
+    ctx.save();
+    ctx.translate(...mano);
+    ctx.rotate(-inclinacion * sorbo);
+    forma("M -6 -28 H 6 V -21 Q 13 -17 13 -11 V 18 Q 13 22 8 22 H -8 Q -13 22 -13 18 V -11 Q -13 -17 -6 -21 Z", "#2aaedb", 2);
+    forma("M -6 -34 H 6 V -27 H -6 Z", "#f1f9ff", 2);
+    forma("M -9 -10 H 9 V 7 H -9 Z", "#c5f3ff", 0);
+    forma("M 1 -8 Q 6 -2 5 1 Q 4 5 1 5 Q -3 5 -3 1 Q -3 -2 1 -8 Z", "#2280bf", 0);
+    linea([-10, 7], [-3, 7], 8, rojo);
+    ctx.restore();
+  }
+
   function telarana(x, y, radio, paso, color) {
     ctx.strokeStyle = color;
     ctx.lineWidth = 1;
@@ -69,6 +94,13 @@
   function pintar(estado, delta) {
     const { avance, fase, asistida, segundosRonda } = estado;
     const activo = fase === "ejercicio";
+    const descansando = fase === "descanso";
+    const segundosPausa = descansando ? (performance.now() - inicioDescanso) / 1000 : 0;
+    const vueltaAgua = segundosPausa % 18;
+    const subir = Math.min(1, vueltaAgua / .7);
+    const bajar = Math.max(0, Math.min(1, (4.7 - vueltaAgua) / .9));
+    const postura = Math.min(subir, bajar);
+    const sorbo = reducirMovimiento.matches ? .78 : postura ** 2 * (3 - 2 * postura);
     const t = segundosRonda + delta;
     const ciclo = t % 54;
     const movimiento = !activo ? "reposo"
@@ -89,6 +121,8 @@
       angulo = -Math.atan2(265 - x, piso - y);
     } else if (movimiento === "sentadillas") {
       y += 49 * f;
+    } else if (descansando && !reducirMovimiento.matches) {
+      y += 1.4 * (1 - Math.cos(segundosPausa * Math.PI / 2));
     }
 
     const perfil = movimiento === "flexiones" ? .58 : 1;
@@ -145,7 +179,7 @@
 
       if (movimiento === "flexiones" && lado === -1) {
         brazoFrontal = [hombro, codo, mano];
-      } else {
+      } else if (!descansando || lado !== 1) {
         brazo(hombro, codo, mano, ancho);
       }
     }
@@ -198,6 +232,8 @@
     }
     ctx.restore();
 
+    if (descansando) dibujarAgua(punto(29, 6), cabeza, ancho, sorbo);
+
     const gotas = activo ? 1 + Math.floor(avance * 5) : avance > 0 ? 2 : 0;
     for (let i = 0; i < gotas; i++) {
       const caida = (i * .24 + (activo && !reducirMovimiento.matches ? t * 1.2 : .2)) % 1;
@@ -216,6 +252,7 @@
   }
 
   let estado;
+  let inicioDescanso = 0;
   let referencia = 0;
   let animacion = 0;
   let ultimoCuadro = -Infinity;
@@ -231,13 +268,17 @@
 
   window.dibujarSpiderReto = (datos) => {
     const avance = Math.max(0, Math.min(1, datos.avance));
-    estado = { ...datos, avance };
     referencia = performance.now();
+    if (datos.fase === "descanso" && estado?.fase !== "descanso") {
+      inicioDescanso = referencia;
+    }
+    estado = { ...datos, avance };
     const clave = [
       estado.fase, Math.floor(avance * 100), Math.floor(estado.segundosRonda), estado.asistida,
     ].join();
 
-    if (estado.fase === "ejercicio" && !reducirMovimiento.matches) {
+    const faseAnimada = estado.fase === "ejercicio" || estado.fase === "descanso";
+    if (faseAnimada && !reducirMovimiento.matches) {
       if (!animacion) {
         pintar(estado, 0);
         animacion = requestAnimationFrame(animar);

@@ -10,9 +10,15 @@ const tipoDominadas = document.querySelector("#tipo-dominadas");
 const resumenDominadas = document.querySelector("#resumen-dominadas");
 const errorReloj = document.querySelector("#error-reloj");
 const evidencia = document.querySelector("#evidencia");
+const resumenEntreno = document.querySelector("#resumen-entreno");
+const resumenRondas = document.querySelector("#resumen-rondas");
+const resumenActivo = document.querySelector("#resumen-activo");
+const resumenDescanso = document.querySelector("#resumen-descanso");
+const estadoResumen = document.querySelector("#estado-resumen");
 const codigo = document.querySelector("#codigo");
 const csrf = document.querySelector('meta[name="csrf-token"]').content;
 const DURACION_RETO = 20 * 60;
+const DURACION_DESCANSO = Number(panel.dataset.duracionDescanso) || 90;
 
 let entreno = null;
 let cargado = false;
@@ -132,8 +138,23 @@ function pintar() {
   boton.hidden = terminado;
   boton.disabled = enviando || descansando;
 
-  evidencia.hidden = !terminado || !entreno.codigo || Boolean(entreno.estado);
+  const sesionCompleta = terminado && entreno.fin_ejercicio > 0;
+  resumenEntreno.hidden = !sesionCompleta;
+  evidencia.hidden = !sesionCompleta || !entreno.codigo || Boolean(entreno.estado);
   codigo.textContent = entreno?.codigo ?? "";
+
+  if (sesionCompleta) {
+    resumenRondas.textContent = entreno.rondas;
+    resumenActivo.textContent = formato(DURACION_RETO);
+    resumenDescanso.textContent = formato(entreno.rondas * DURACION_DESCANSO);
+
+    const textoResumen = entreno.estado === "validado"
+      ? "Evidencia validada. Este día ya suma en la tabla."
+      : entreno.estado === "pendiente"
+        ? "Evidencia en revisión."
+        : "Adjunta tu evidencia para sumar este día.";
+    if (estadoResumen.textContent !== textoResumen) estadoResumen.textContent = textoResumen;
+  }
 
   if (terminado && !entreno.codigo && !entreno.estado &&
       !enviando && Date.now() >= siguienteConsulta) {

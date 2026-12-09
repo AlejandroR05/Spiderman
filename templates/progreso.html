@@ -2,7 +2,44 @@
 {% block contenido %}
 <section class="portada">
   <h1>Mi <em>progreso</em></h1>
-  <p>Tu historial mensual de peso y estatura.</p>
+  <p>Tu constancia, tus mejores marcas y tus medidas.</p>
+</section>
+
+<section class="tarjeta">
+  <h2>Esta semana</h2>
+  <p class="marcador-semana"><strong>{{ progreso.dias_semana }}/7</strong> días validados</p>
+
+  <ul class="calendario-semana" aria-label="Registro de lunes a domingo">
+    {% for dia in progreso.semana %}
+      <li data-estado="{{ dia.estado }}">
+        <span>{{ dia.nombre }}</span>
+        <span class="marca-calendario" aria-hidden="true">{{ dia.simbolo }}</span>
+        <time datetime="{{ dia.fecha.isoformat() }}">{{ dia.fecha.day }}</time>
+        <span class="solo-lector">{{ dia.descripcion }}</span>
+      </li>
+    {% endfor %}
+  </ul>
+  <p class="nota leyenda-semana">✓ Validado · … En revisión · ! Falta evidencia · ↻ En curso</p>
+
+  <dl class="metricas-entreno">
+    <div>
+      <dt>Racha actual</dt>
+      <dd>{{ progreso.racha }} {{ "día" if progreso.racha == 1 else "días" }}</dd>
+    </div>
+    <div>
+      <dt>Mejor sesión</dt>
+      <dd>{% if progreso.record is not none %}{{ progreso.record }} {{ "ronda" if progreso.record == 1 else "rondas" }}{% else %}—{% endif %}</dd>
+    </div>
+    <div>
+      <dt>Récord con dominadas normales</dt>
+      <dd>{% if progreso.record_normales %}{{ progreso.record_normales }} {{ "ronda" if progreso.record_normales == 1 else "rondas" }}{% else %}—{% endif %}</dd>
+    </div>
+    <div>
+      <dt>Récord con cajón</dt>
+      <dd>{% if progreso.record_cajon %}{{ progreso.record_cajon }} {{ "ronda" if progreso.record_cajon == 1 else "rondas" }}{% else %}—{% endif %}</dd>
+    </div>
+  </dl>
+  <p class="nota">Los récords se calculan con las rondas de entrenamientos validados.</p>
 </section>
 
 <section class="tarjeta">
