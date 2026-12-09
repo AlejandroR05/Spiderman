@@ -18,7 +18,7 @@ from PIL import Image
 
 from core.db import bd
 from services.imagenes import preparar_imagen
-from services.progreso import lunes_de, tabla_semanal
+from services.progreso import evolucion_avatar, lunes_de, tabla_semanal
 from services.reloj import DESCANSO, EJERCICIO, ahora_en_colombia, estado_del_reloj
 
 reto = Blueprint("reto", __name__)
@@ -46,13 +46,16 @@ def inicio():
         (g.usuario["id"],),
     ).fetchone()
 
-    avatar_alto = 1
-    avatar_ancho = 1
-    if medidas and medidas["peso"] > 0 and medidas["estatura"] > 0:
-        escala = medidas["estatura"] / 170
-        avatar_alto = round(max(.82, min(1.18, escala)), 3)
-        proporcion = (medidas["peso"] / 72) ** .5 / escala
-        avatar_ancho = round(max(.74, min(1.40, proporcion)), 3)
+    validados = conexion.execute(
+        """
+        SELECT e.dia
+        FROM entrenos e
+        JOIN estado_evidencias r ON r.entreno_id = e.id
+        WHERE e.usuario_id = ? AND e.dia <= ? AND r.estado = 'validado'
+        """,
+        (g.usuario["id"], dia),
+    ).fetchall()
+    avatar = evolucion_avatar(medidas, (fila["dia"] for fila in validados), ahora.date())
 
     equipo = conexion.execute(
         """
@@ -75,8 +78,8 @@ def inicio():
         dia=dia,
         equipo=equipo,
         origenes=ORIGENES,
-        avatar_alto=avatar_alto,
-        avatar_ancho=avatar_ancho,
+        avatar_alto=avatar["alto"],
+        avatar_ancho=avatar["ancho_actual"],
         duracion_descanso=DESCANSO,
     )
 

@@ -1,4 +1,5 @@
-from datetime import timedelta
+from collections import Counter
+from datetime import date, timedelta
 
 DIAS = ("Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom")
 ESTADOS = {
@@ -13,6 +14,33 @@ ESTADOS = {
 
 def lunes_de(fecha):
     return fecha - timedelta(days=fecha.weekday())
+
+
+def evolucion_avatar(medida, dias_validados, hoy):
+    alto = 1
+    ancho = 1
+    if medida and medida["peso"] > 0 and medida["estatura"] > 0:
+        escala = medida["estatura"] / 170
+        alto = max(.82, min(1.18, escala))
+        proporcion = (medida["peso"] / 72) ** .5 / escala
+        ancho = max(.74, min(1.40, proporcion))
+
+    lunes = lunes_de(hoy)
+    por_semana = Counter(
+        lunes_de(date.fromisoformat(dia))
+        for dia in set(dias_validados)
+        if dia <= hoy.isoformat()
+    )
+    completas = sum(total == 7 for semana, total in por_semana.items() if semana < lunes)
+    hoy_semana = por_semana[lunes]
+
+    cambio_inicio = min(.20, .08 * completas)
+    cambio_actual = min(.20, .08 * (completas + hoy_semana / 7))
+    return {
+        "alto": round(alto, 3),
+        "ancho_inicio": round(ancho * (1 - cambio_inicio), 3),
+        "ancho_actual": round(ancho * (1 - cambio_actual), 3),
+    }
 
 
 def tabla_semanal(conexion, lunes, corte):

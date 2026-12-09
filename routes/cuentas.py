@@ -7,7 +7,7 @@ from flask import (
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from core.db import ERRORES_INTEGRIDAD, bd
-from services.progreso import progreso_entrenamiento
+from services.progreso import evolucion_avatar, progreso_entrenamiento
 from services.reloj import ahora_en_colombia
 
 cuentas = Blueprint("cuentas", __name__)
@@ -124,6 +124,9 @@ def progreso():
         (usuario_id,),
     ).fetchall()
 
+    validados = (fila["dia"] for fila in registros if fila["estado"] == "validado")
+    avatar = evolucion_avatar(historial[0] if historial else None, validados, ahora.date())
+
     return render_template(
         "progreso.html",
         historial=historial,
@@ -131,4 +134,5 @@ def progreso():
         mes=mes,
         entrenos=[fila for fila in registros if fila["rondas"] > 0],
         progreso=progreso_entrenamiento(registros, ahora),
+        avatar=avatar,
     )

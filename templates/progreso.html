@@ -43,6 +43,26 @@
 </section>
 
 <section class="tarjeta">
+  <h2>Tu Spider-Man esta semana</h2>
+  <p class="nota">El personaje se afina un poco con cada día validado. Al completar los siete días, conserva el cambio para la próxima semana.</p>
+
+  <div class="evolucion-spider">
+    <figure>
+      <canvas class="spider-reto" width="300" height="320" data-spider-progreso
+              data-alto="{{ avatar.alto }}" data-ancho="{{ avatar.ancho_inicio }}"
+              aria-hidden="true"></canvas>
+      <figcaption>Inicio de semana</figcaption>
+    </figure>
+    <figure>
+      <canvas class="spider-reto" width="300" height="320" data-spider-progreso
+              data-alto="{{ avatar.alto }}" data-ancho="{{ avatar.ancho_actual }}"
+              aria-hidden="true"></canvas>
+      <figcaption>Hoy · {{ progreso.dias_semana }} {{ "día validado" if progreso.dias_semana == 1 else "días validados" }}</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="tarjeta">
   <h2>Medidas de {{ mes }}</h2>
   <form method="post" class="campos">
     <input type="hidden" name="csrf" value="{{ session.csrf }}">
@@ -101,4 +121,5 @@
     <p class="nota">Tus rondas aparecerán aquí al registrarlas en el reto.</p>
   {% endif %}
 </section>
+<script src="{{ url_for('static', filename='js/spider_reto.js') }}" defer></script>
 {% endblock %}

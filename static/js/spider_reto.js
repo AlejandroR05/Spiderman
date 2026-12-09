@@ -1,10 +1,9 @@
-(() => {
-  const lienzo = document.querySelector("#spider-reto");
-  const ctx = lienzo?.getContext("2d");
+document.querySelectorAll("#spider-reto, [data-spider-progreso]").forEach((lienzo) => {
+  const ctx = lienzo.getContext("2d");
   if (!ctx) return;
 
   const alto = Number(lienzo.dataset.alto) || 1;
-  const anchoBase = Number(lienzo.dataset.ancho) || 1;
+  const ancho = Number(lienzo.dataset.ancho) || 1;
   const borde = "#101323";
   const rojo = "#e63753";
   const azul = "#3164ac";
@@ -107,7 +106,6 @@
       : ciclo < 14 ? "dominadas" : ciclo < 32 ? "flexiones" : "sentadillas";
     const ritmo = (1 - Math.cos(t * Math.PI / 1.2)) / 2;
     const f = activo ? (reducirMovimiento.matches ? .45 : ritmo) : 0;
-    const ancho = anchoBase * (1 - .10 * avance);
 
     let x = 150;
     let y = piso - 184 * alto;
@@ -266,7 +264,7 @@
     animacion = requestAnimationFrame(animar);
   }
 
-  window.dibujarSpiderReto = (datos) => {
+  function actualizar(datos) {
     const avance = Math.max(0, Math.min(1, datos.avance));
     referencia = performance.now();
     if (datos.fase === "descanso" && estado?.fase !== "descanso") {
@@ -291,7 +289,8 @@
       if (clave !== ultimaClave) pintar(estado, 0);
     }
     ultimaClave = clave;
-  };
+  }
 
-  window.dibujarSpiderReto({ avance: 0, fase: "listo", segundosRonda: 0, asistida: false });
-})();
+  if (lienzo.id === "spider-reto") window.dibujarSpiderReto = actualizar;
+  actualizar({ avance: 0, fase: "listo", segundosRonda: 0, asistida: false });
+});
