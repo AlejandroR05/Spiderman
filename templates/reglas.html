@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block contenido %}
+<section class="portada portada-tracker">
+  <div>
+    <h1>Reglas <em>del reto</em></h1>
+    <p>90 días · {{ inicio.strftime("%d/%m/%Y") }} al {{ fin.strftime("%d/%m/%Y") }}</p>
+  </div>
+</section>
+
+<div class="reglas-tracker">
+  <section class="tarjeta">
+    <h2>Rutina</h2>
+    <ul class="ronda-tracker">
+      <li><strong>5</strong><span>Dominadas</span></li>
+      <li><strong>10</strong><span>Flexiones</span></li>
+      <li><strong>15</strong><span>Sentadillas</span></li>
+    </ul>
+    <p>Completa tantas rondas como puedas en <strong>20 min de ejercicio</strong>. Descansa <strong>1:30</strong> entre rondas.</p>
+    <p>Se entrena de lunes a sábado. El domingo es descanso y queda libre de multa.</p>
+  </section>
+
+  <section class="tarjeta">
+    <h2>Variantes permitidas</h2>
+    <dl class="variantes-tracker">
+      <div><dt>Dominadas</dt><dd>Completas, asistidas con banda o máquina, o inclinadas en barra baja con los pies en el piso.</dd></div>
+      <div><dt>Flexiones</dt><dd>Completas o de rodillas.</dd></div>
+      <div><dt>Sentadillas</dt><dd>Completas.</dd></div>
+    </dl>
+  </section>
+
+  <section class="tarjeta">
+    <h2>Registra tu entrenamiento</h2>
+    <p>Completa los 20 minutos y registra las rondas con una captura del reloj o una foto haciendo el ejercicio.</p>
+    <p>Envía la evidencia <strong>el mismo día, antes de las 11:59 p. m. en Colombia</strong>.</p>
+    <a href="{{ url_for('primer_dia.registro') }}">Abrir registro manual</a>
+  </section>
+
+  <section class="tarjeta">
+    <h2>Multas y pagos</h2>
+    <p>Cada falta genera una multa de <strong>{{ multa }} COP</strong>. El plazo para pagar es de <strong>48 horas</strong>.</p>
+    <p>Registra el pago en Reportes con una captura de la transferencia.</p>
+    <a href="{{ url_for('reportes.semanal') }}">Abrir reportes</a>
+  </section>
+
+  <section class="tarjeta">
+    <h2>Podio</h2>
+    <p>La clasificación se ordena por rondas acumuladas con evidencia. Si hay empate en rondas, los participantes comparten el puesto.</p>
+    <a href="{{ url_for('reto.posiciones') }}">Ver posiciones</a>
+  </section>
+
+  <section class="tarjeta">
+    <h2>Lesión o enfermedad</h2>
+    <p>Avisa en el grupo para que revisen el día. Si aparece dolor agudo, detén el ejercicio.</p>
+  </section>
+</div>
+{% endblock %}

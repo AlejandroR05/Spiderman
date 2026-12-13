@@ -1,6 +1,6 @@
 import hashlib
 import secrets
-from datetime import date, timedelta
+from datetime import timedelta
 
 from flask import (
     Blueprint,
@@ -18,11 +18,12 @@ from PIL import Image
 
 from core.db import bd
 from services.imagenes import preparar_imagen
-from services.progreso import evolucion_avatar, lunes_de, tabla_semanal
+from services.progreso import evolucion_avatar, tabla_semanal
 from services.reloj import (
-    AVISO_EVIDENCIA, DESCANSO, EJERCICIO, ahora_en_colombia, cierre_evidencia,
-    es_dia_reto, estado_del_reloj, puede_recibir_evidencia,
+    AVISO_EVIDENCIA, DESCANSO, EJERCICIO, FIN_RETO, INICIO_RETO, ahora_en_colombia,
+    cierre_evidencia, es_dia_reto, estado_del_reloj, puede_recibir_evidencia,
 )
+from services.reportes import MULTA, pesos, semana_de
 
 reto = Blueprint("reto", __name__)
 ORIGENES = {
@@ -81,33 +82,29 @@ def inicio():
         dia=dia,
         equipo=equipo,
         origenes=ORIGENES,
-        avatar_alto=avatar["alto"],
-        avatar_ancho=avatar["ancho_actual"],
+        avatar=avatar,
         duracion_descanso=DESCANSO,
     )
+
+
+@reto.get("/reglas")
+def reglas():
+    return render_template("reglas.html", inicio=INICIO_RETO, fin=FIN_RETO, multa=pesos(MULTA))
 
 
 @reto.get("/posiciones")
 def posiciones():
     hoy = ahora_en_colombia().date()
-    elegida = request.args.get("semana")
-    try:
-        fecha = date.fromisoformat(elegida) if elegida else hoy
-    except ValueError:
-        fecha = hoy
-
-    lunes = lunes_de(min(fecha, hoy))
-    domingo = lunes + timedelta(days=6)
-    siguiente = lunes + timedelta(weeks=1)
-    anterior = lunes - timedelta(weeks=1) if lunes.toordinal() > 7 else None
+    lunes = semana_de(request.args.get("semana"), hoy)
+    sabado = lunes + timedelta(days=5)
 
     return render_template(
         "posiciones.html",
-        posiciones=tabla_semanal(bd(), lunes, min(domingo, hoy)),
+        posiciones=tabla_semanal(bd(), lunes, min(sabado, hoy)),
         lunes=lunes,
-        domingo=domingo,
-        anterior=anterior,
-        siguiente=siguiente if siguiente <= hoy else None,
+        sabado=sabado,
+        anterior=lunes - timedelta(weeks=1) if lunes > INICIO_RETO else None,
+        siguiente=lunes + timedelta(weeks=1) if lunes < semana_de(None, hoy) else None,
     )
 
 

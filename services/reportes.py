@@ -1,10 +1,9 @@
 from datetime import date, datetime, timedelta
 
-from services.progreso import lunes_de
+from services.progreso import DIAS, lunes_de
 from services.reloj import FIN_RETO, INICIO_RETO, ZONA_RETO, cierre_evidencia
 
 MULTA = 20_000
-DIAS = ("Lun", "Mar", "Mié", "Jue", "Vie", "Sáb")
 
 
 def semana_de(texto, hoy):
@@ -28,13 +27,15 @@ def generar_reporte(conexion, lunes, ahora):
                CASE WHEN e.fin_ejercicio = 0 AND e.rondas = 0
                          AND v.series_dominadas IS NULL
                     THEN NULL ELSE e.rondas END AS rondas,
-               a.estado AS ajuste, a.pago_en
+               a.estado AS ajuste, a.pago_en, autor.nombre AS comprobante_por
         FROM participantes_reporte s
         JOIN usuarios u ON u.id = s.usuario_id
         CROSS JOIN dias
         LEFT JOIN entrenos e ON e.usuario_id = u.id AND e.dia = dias.dia
         LEFT JOIN evidencias_registradas v ON v.entreno_id = e.id
         LEFT JOIN ajustes_reporte a ON a.usuario_id = u.id AND a.dia = dias.dia
+        LEFT JOIN comprobantes_pago c ON c.usuario_id = a.usuario_id AND c.dia = a.dia
+        LEFT JOIN usuarios autor ON autor.id = c.adjuntado_por
         ORDER BY u.nombre, dias.dia
         """,
         tuple(fecha.isoformat() for fecha in fechas),
@@ -70,6 +71,7 @@ def generar_reporte(conexion, lunes, ahora):
             "evidencia_id": fila["evidencia_id"],
             "rondas": fila["rondas"] if estado == "cumplio" else None,
             "pago": pago,
+            "comprobante_por": fila["comprobante_por"],
             "multa": cobro,
             "saldo": saldo,
             "vence": vence,

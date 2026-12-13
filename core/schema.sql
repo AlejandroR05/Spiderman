@@ -80,3 +80,13 @@ CREATE TABLE IF NOT EXISTS ajustes_reporte (
     pago_en REAL,
     PRIMARY KEY (usuario_id, dia)
 );
+
+CREATE TABLE IF NOT EXISTS comprobantes_pago (
+    usuario_id INTEGER NOT NULL,
+    dia TEXT NOT NULL,
+    adjuntado_por INTEGER NOT NULL REFERENCES usuarios(id),
+    imagen BLOB NOT NULL,
+    PRIMARY KEY (usuario_id, dia),
+    FOREIGN KEY (usuario_id, dia)
+        REFERENCES ajustes_reporte(usuario_id, dia) ON DELETE CASCADE
+);

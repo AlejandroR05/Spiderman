@@ -4,6 +4,8 @@ document.querySelectorAll("#spider-reto, [data-spider-progreso]").forEach((lienz
 
   const alto = Number(lienzo.dataset.alto) || 1;
   const ancho = Number(lienzo.dataset.ancho) || 1;
+  const definicion = Math.max(0, Math.min(1, Number(lienzo.dataset.definicion ?? .32)));
+  const hombroX = 29 + 2.5 * definicion;
   const borde = "#101323";
   const rojo = "#e63753";
   const azul = "#3164ac";
@@ -34,9 +36,34 @@ document.querySelectorAll("#spider-reto, [data-spider-progreso]").forEach((lienz
     ctx.stroke();
   }
 
+  function segmento(a, b, inicio, volumen, fin, color, luz) {
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const largo = Math.hypot(dx, dy);
+    ctx.save();
+    ctx.translate(...a);
+    ctx.rotate(Math.atan2(dy, dx));
+
+    forma(
+      `M -2 ${-inicio} C ${largo * .16} ${-volumen} ${largo * .38} ${-volumen} ${largo * .53} ${-volumen * .88}
+       Q ${largo * .81} ${-fin} ${largo} ${-fin} Q ${largo + 4} 0 ${largo} ${fin}
+       Q ${largo * .77} ${fin} ${largo * .52} ${volumen * .86}
+       C ${largo * .32} ${volumen} ${largo * .12} ${volumen} -2 ${inicio} Q -7 0 -2 ${-inicio} Z`,
+      color, 2.7
+    );
+    forma(
+      `M ${largo * .12} ${-volumen * .48} Q ${largo * .39} ${-volumen * .95} ${largo * .69} ${-volumen * .5}
+       Q ${largo * .43} ${-volumen * .24} ${largo * .12} ${-volumen * .48} Z`,
+      luz, 0
+    );
+    ctx.restore();
+  }
+
   function brazo(hombro, codo, mano, ancho) {
-    linea(hombro, codo, 16 * ancho, azul);
-    linea(codo, mano, 12 * ancho, rojo);
+    segmento(hombro, codo, 8 * ancho, (9.1 + 3.8 * definicion) * ancho, 6.1 * ancho,
+      azul, "rgba(139, 196, 251, .44)");
+    segmento(codo, mano, 5.9 * ancho, (7 + 1.9 * definicion) * ancho, 4.9 * ancho,
+      rojo, "rgba(255, 165, 169, .42)");
   }
 
   function dibujarAgua(hombro, cabeza, ancho, sorbo) {
@@ -86,9 +113,74 @@ document.querySelectorAll("#spider-reto, [data-spider-progreso]").forEach((lienz
     "M 3 39 L 15 38 L 20 46 M 3 43 L 12 48 L 15 55"
   );
 
-  const noche = ctx.createLinearGradient(0, 300, 285, 0);
+  const noche = ctx.createLinearGradient(0, 312, 285, 0);
   noche.addColorStop(0, "#0b1224");
-  noche.addColorStop(1, "#294680");
+  noche.addColorStop(.64, "#233d68");
+  noche.addColorStop(1, "#442944");
+
+  function torso() {
+    const hombros = 39 + 3.2 * definicion;
+    const pecho = 30 + 2.5 * definicion;
+    forma(
+      `M -13 -13 Q -23 -9 -29 -9 C ${-hombros} -7 ${-hombros} 1 ${-hombros} 13
+       C ${-hombros} 32 -30 44 -28 58 Q -26 71 -20 78 Q 0 85 20 78
+       Q 26 71 28 58 C 30 44 ${hombros} 32 ${hombros} 13
+       C ${hombros} 1 ${hombros} -7 29 -9 Q 23 -9 13 -13 Z`,
+      azul
+    );
+
+    const rojoTraje = ctx.createLinearGradient(0, -11, 0, 75);
+    rojoTraje.addColorStop(0, "#f75067");
+    rojoTraje.addColorStop(1, "#c62751");
+    const traje = forma(
+      `M -13 -12 Q -22 -8 -26 -4 C ${-pecho} 0 ${-pecho} 14 ${-pecho + 3} 27
+       Q -22 47 -22 61 Q -22 71 0 75 Q 22 71 22 61 Q 22 47 ${pecho - 3} 27
+       C ${pecho} 14 ${pecho} 0 26 -4 Q 22 -8 13 -12 Z`,
+      rojoTraje
+    );
+    ctx.save();
+    ctx.clip(traje);
+    telarana(0, 12, 70, 12, "#57162d69");
+    for (const lado of [-1, 1]) {
+      ctx.save();
+      ctx.scale(lado, 1);
+      forma("M 4 9 Q 14 3 25 10 Q 27 18 24 23 Q 14 29 4 20 Z",
+        "rgba(255, 166, 178, .17)", 0);
+      forma("M 5 23 Q 15 28 25 23 Q 23 28 18 29 Q 12 28 5 25 Z",
+        "rgba(82, 13, 41, .32)", 0);
+
+      for (let fila = 0; fila < 3; fila++) {
+        const y = 37 + fila * 9.3;
+        const anchoAbdominal = 15 - fila * 1.15;
+        forma(
+          `M 2 ${y} Q 8 ${y - 1.7} ${anchoAbdominal} ${y + 1.4}
+           Q ${anchoAbdominal + 1.4} ${y + 5} ${anchoAbdominal - 1.2} ${y + 8}
+           Q 8 ${y + 9} 2 ${y + 7} Z`,
+          `rgba(91, 13, 38, ${.26 + .37 * definicion})`, 0
+        );
+        forma(
+          `M 3.4 ${y + 1.1} Q 8 ${y} ${anchoAbdominal - 1} ${y + 2.1}
+           Q ${anchoAbdominal - 2} ${y + 6} 3.4 ${y + 5.6} Z`,
+          `rgba(255, 125, 140, ${.20 + .32 * definicion})`, 0
+        );
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+
+    ctx.save();
+    ctx.scale(.64, .60);
+    forma("M -4 31 Q 0 27 4 31 L 5 45 Q 0 51 -5 45 Z", borde, 0);
+    for (const lado of [-1, 1]) {
+      ctx.save();
+      ctx.scale(lado, 1);
+      ctx.strokeStyle = borde;
+      ctx.lineWidth = 2.6;
+      ctx.stroke(patas);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
 
   function pintar(estado, delta) {
     const { avance, fase, asistida, segundosRonda } = estado;
@@ -152,7 +244,7 @@ document.querySelectorAll("#spider-reto, [data-spider-progreso]").forEach((lienz
     let brazoFrontal = null;
     for (const lado of [1, -1]) {
       const cadera = punto(lado * 18, 77);
-      const hombro = punto(lado * 29, 6);
+      const hombro = punto(lado * hombroX, 6);
       let pie = [x + lado * 30 * ancho, piso];
       let rodilla = [x + lado * (28 + 14 * f) * ancho, (cadera[1] + piso) / 2];
       let codo = [x + lado * (42 + 8 * f) * ancho, y + 39 - 19 * f];
@@ -186,29 +278,7 @@ document.querySelectorAll("#spider-reto, [data-spider-progreso]").forEach((lienz
     ctx.translate(x, y);
     ctx.rotate(angulo);
     ctx.scale(cuerpo, alto);
-    forma(
-      "M -14 -10 Q -37 -10 -39 9 C -48 35 -36 64 -24 78 Q 0 91 24 78 " +
-      "C 36 64 48 35 39 9 Q 37 -10 14 -10 Z",
-      azul
-    );
-    const traje = forma(
-      "M -14 -10 Q -29 -4 -31 15 Q -43 41 -24 68 Q 0 82 24 68 " +
-      "Q 43 41 31 15 Q 29 -4 14 -10 Z",
-      rojo
-    );
-    ctx.save();
-    ctx.clip(traje);
-    telarana(0, 18, 65, 11, "#4913278c");
-    ctx.restore();
-    forma("M -4 31 Q 0 27 4 31 L 5 45 Q 0 51 -5 45 Z", borde, 0);
-    for (const lado of [-1, 1]) {
-      ctx.save();
-      ctx.scale(lado, 1);
-      ctx.strokeStyle = borde;
-      ctx.lineWidth = 2;
-      ctx.stroke(patas);
-      ctx.restore();
-    }
+    torso();
     ctx.restore();
 
     if (brazoFrontal) brazo(...brazoFrontal, ancho);
@@ -230,7 +300,7 @@ document.querySelectorAll("#spider-reto, [data-spider-progreso]").forEach((lienz
     }
     ctx.restore();
 
-    if (descansando) dibujarAgua(punto(29, 6), cabeza, ancho, sorbo);
+    if (descansando) dibujarAgua(punto(hombroX, 6), cabeza, ancho, sorbo);
 
     const gotas = activo ? 1 + Math.floor(avance * 5) : avance > 0 ? 2 : 0;
     for (let i = 0; i < gotas; i++) {

@@ -4,8 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf-token" content="{{ session.csrf }}">
-  <title>Reto Spider-Man</title>
+  <meta name="theme-color" content="#101523">
+  <title>Spidey Tracker · Reto Spider-Man</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tracker.css') }}">
   {% if request.endpoint == "reto.posiciones" %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/podio.css') }}">
   {% endif %}
@@ -17,25 +19,34 @@
   {% endif %}
 </head>
 <body>
-  <header class="barra">
-    <a class="marca" href="{{ url_for('reto.inicio') }}">
-      <span aria-hidden="true">🕷</span> Reto Spider-Man
-    </a>
-    {% if g.usuario %}
-    <nav aria-label="Navegación principal">
-      <a href="{{ url_for('reto.posiciones') }}">Posiciones</a>
-      <a href="{{ url_for('reto.evidencias_del_equipo') }}">Evidencias</a>
-      <a href="{{ url_for('cuentas.progreso') }}">Mi progreso</a>
-      {% if g.usuario.organizador %}
-        <a href="{{ url_for('reportes.semanal') }}">Reportes</a>
+  <header class="barra barra-tracker">
+    <div class="barra-superior">
+      <a class="marca marca-tracker" href="{{ url_for('reto.inicio') }}">
+        <span class="icono-tracker" aria-hidden="true">&#x1F577;&#xFE0E;</span>
+        Spidey <em>Tracker</em>
+      </a>
+      {% if g.usuario %}
+        <div class="acciones-cuenta">
+          <button type="button" class="secundario" id="abrir-guia-inicio"
+                  aria-haspopup="dialog" aria-controls="guia-inicio" hidden>Guía</button>
+          <form action="{{ url_for('cuentas.salir') }}" method="post">
+            <input type="hidden" name="csrf" value="{{ session.csrf }}">
+            <button class="secundario">Salir</button>
+          </form>
+        </div>
       {% endif %}
-      <button type="button" class="secundario" id="abrir-guia-inicio"
-              aria-haspopup="dialog" aria-controls="guia-inicio" hidden>Guía</button>
-      <form action="{{ url_for('cuentas.salir') }}" method="post">
-        <input type="hidden" name="csrf" value="{{ session.csrf }}">
-        <button class="secundario">Salir</button>
-      </form>
-    </nav>
+    </div>
+    {% if g.usuario %}
+      <nav class="navegacion-tracker" aria-label="Navegación principal">
+        {% for endpoint, etiqueta in (
+          ("reto.inicio", "Inicio"), ("cuentas.progreso", "Mi progreso"),
+          ("reto.posiciones", "Posiciones"), ("reportes.semanal", "Reportes"),
+          ("reto.evidencias_del_equipo", "Evidencias"), ("reto.reglas", "Reglas")
+        ) %}
+          <a href="{{ url_for(endpoint) }}"
+             {% if request.endpoint == endpoint %}aria-current="page"{% endif %}>{{ etiqueta }}</a>
+        {% endfor %}
+      </nav>
     {% endif %}
   </header>
 

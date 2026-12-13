@@ -1,7 +1,6 @@
 import os
 import secrets
 
-import click
 from flask import (Flask, abort, flash, g, jsonify, redirect, request, session, url_for,)
 from routes.primer_dia import primer_dia
 from core.db import bd, inicializar_bd
@@ -31,7 +30,7 @@ def preparar_solicitud():
         session["csrf"] = secrets.token_urlsafe(24)
 
     g.usuario = bd().execute(
-        "SELECT id, nombre, organizador FROM usuarios WHERE id = ?",
+        "SELECT id, nombre FROM usuarios WHERE id = ?",
         (session.get("usuario_id"),),
     ).fetchone()
 
@@ -57,18 +56,6 @@ def proteger_respuesta(respuesta):
 @app.errorhandler(413)
 def archivo_demasiado_grande(_error):
     flash("La imagen debe pesar máximo 10 MB.")
+    if request.endpoint == "reportes.guardar_dia":
+        return redirect(url_for("reportes.semanal", semana=request.view_args["fecha"]))
     return redirect(url_for("reto.inicio"))
-
-
-@app.cli.command("organizador")
-@click.argument("usuario")
-def dar_permiso(usuario):
-    conexion = bd()
-    with conexion:
-        cambio = conexion.execute(
-            "UPDATE usuarios SET organizador = 1 WHERE nombre = ?",
-            (usuario.strip().lower(),),
-        )
-    if not cambio.rowcount:
-        raise click.ClickException("Primero crea esa cuenta en la app.")
-    click.echo(f"{usuario} ya puede gestionar los reportes del reto.")

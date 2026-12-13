@@ -7,9 +7,9 @@
 
 <section class="tarjeta">
   <h2>Esta semana</h2>
-  <p class="marcador-semana"><strong>{{ progreso.dias_semana }}/7</strong> días validados</p>
+  <p class="marcador-semana"><strong>{{ progreso.dias_semana }}/6</strong> días validados</p>
 
-  <ul class="calendario-semana" aria-label="Registro de lunes a domingo">
+  <ul class="calendario-semana" aria-label="Registro de lunes a sábado">
     {% for dia in progreso.semana %}
       <li data-estado="{{ dia.estado }}">
         <span>{{ dia.nombre }}</span>
@@ -44,18 +44,20 @@
 
 <section class="tarjeta">
   <h2>Tu Spider-Man esta semana</h2>
-  <p class="nota">El personaje se afina un poco con cada día validado. Al completar los siete días, conserva el cambio para la próxima semana.</p>
+  <p class="nota">Tu avatar marca más el abdomen y los brazos con cada entrenamiento validado. Al completar los seis días de la semana, conserva ese avance.</p>
 
   <div class="evolucion-spider">
     <figure>
       <canvas class="spider-reto" width="300" height="320" data-spider-progreso
-              data-alto="{{ avatar.alto }}" data-ancho="{{ avatar.ancho_inicio }}"
+              data-alto="{{ avatar.alto }}" data-ancho="{{ avatar.ancho }}"
+              data-definicion="{{ avatar.definicion_inicio }}"
               aria-hidden="true"></canvas>
       <figcaption>Inicio de semana</figcaption>
     </figure>
     <figure>
       <canvas class="spider-reto" width="300" height="320" data-spider-progreso
-              data-alto="{{ avatar.alto }}" data-ancho="{{ avatar.ancho_actual }}"
+              data-alto="{{ avatar.alto }}" data-ancho="{{ avatar.ancho }}"
+              data-definicion="{{ avatar.definicion_actual }}"
               aria-hidden="true"></canvas>
       <figcaption>Hoy · {{ progreso.dias_semana }} {{ "día validado" if progreso.dias_semana == 1 else "días validados" }}</figcaption>
     </figure>

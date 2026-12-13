@@ -27,8 +27,8 @@
         {% if not es_lider %}<span class="rasgo-posicion">· {{ villano[2] }}</span>{% endif %}
       </p>
       <dl class="marca-posicion">
-        <div><dt>Puntos</dt><dd>{{ p.puntos }}</dd></div>
         <div><dt>Rondas</dt><dd>{{ p.rondas }}</dd></div>
+        <div><dt>Días validados</dt><dd>{{ p.puntos }}</dd></div>
       </dl>
     </div>
   </li>
@@ -37,7 +37,7 @@
 {% block contenido %}
 <section class="portada portada-podio">
   <h1>Podio <em>del reto</em></h1>
-  <p>{{ lunes.strftime("%d/%m/%Y") }} al {{ domingo.strftime("%d/%m/%Y") }} · Hora de Colombia</p>
+  <p>{{ lunes.strftime("%d/%m/%Y") }} al {{ sabado.strftime("%d/%m/%Y") }} · Hora de Colombia</p>
 </section>
 
 <nav class="semanas-posiciones" aria-label="Cambiar semana">
@@ -84,7 +84,7 @@
   </section>
 {% endif %}
 
-<p class="nota">Cada día con evidencia suma un punto. Las rondas desempatan.</p>
+<p class="nota">El podio se ordena por rondas con evidencia. Quienes empatan comparten el puesto.</p>
 <a href="{{ url_for('reto.evidencias_del_equipo') }}">Ver evidencias del equipo</a>
 {% if clasificados %}
   <script src="{{ url_for('static', filename='js/podio.js') }}" defer></script>

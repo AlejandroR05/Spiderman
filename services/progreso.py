@@ -1,7 +1,9 @@
 from collections import Counter
 from datetime import date, timedelta
 
-DIAS = ("Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom")
+from services.reloj import FIN_RETO, INICIO_RETO, es_dia_reto
+
+DIAS = ("Lun", "Mar", "Mié", "Jue", "Vie", "Sáb")
 ESTADOS = {
     "validado": ("Validado", "✓"),
     "falta": ("Falta evidencia", "!"),
@@ -20,25 +22,21 @@ def evolucion_avatar(medida, dias_validados, hoy):
     ancho = 1
     if medida and medida["peso"] > 0 and medida["estatura"] > 0:
         escala = medida["estatura"] / 170
-        alto = max(.82, min(1.18, escala))
+        alto = max(.86, min(1.16, escala))
         proporcion = (medida["peso"] / 72) ** .5 / escala
-        ancho = max(.74, min(1.40, proporcion))
+        ancho = max(.82, min(1.24, proporcion))
 
     lunes = lunes_de(hoy)
-    por_semana = Counter(
-        lunes_de(date.fromisoformat(dia))
-        for dia in set(dias_validados)
-        if dia <= hoy.isoformat()
-    )
-    completas = sum(total == 7 for semana, total in por_semana.items() if semana < lunes)
-    hoy_semana = por_semana[lunes]
+    fechas = {date.fromisoformat(dia) for dia in dias_validados}
+    por_semana = Counter(lunes_de(dia) for dia in fechas if dia <= hoy and es_dia_reto(dia))
+    completas = sum(total == len(DIAS) for semana, total in por_semana.items() if semana < lunes)
+    avance = completas + por_semana[lunes] / len(DIAS)
 
-    cambio_inicio = min(.20, .08 * completas)
-    cambio_actual = min(.20, .08 * (completas + hoy_semana / 7))
     return {
         "alto": round(alto, 3),
-        "ancho_inicio": round(ancho * (1 - cambio_inicio), 3),
-        "ancho_actual": round(ancho * (1 - cambio_actual), 3),
+        "ancho": round(ancho, 3),
+        "definicion_inicio": round(min(1, .32 + .06 * completas), 3),
+        "definicion_actual": round(min(1, .32 + .06 * avance), 3),
     }
 
 
@@ -71,12 +69,12 @@ def tabla_semanal(conexion, lunes, corte):
 
     posiciones = sorted(
         por_usuario.values(),
-        key=lambda p: (-p["puntos"], -p["rondas"], p["nombre"]),
+        key=lambda p: (-p["rondas"], -bool(p["puntos"]), p["nombre"]),
     )
     anterior = None
     puesto = 0
     for numero, participante in enumerate(posiciones, start=1):
-        marca = (participante["puntos"], participante["rondas"])
+        marca = participante["rondas"]
         if marca != anterior:
             puesto = numero
             anterior = marca
@@ -89,28 +87,35 @@ def progreso_entrenamiento(registros, ahora):
     hoy = ahora.date()
     instante = ahora.timestamp()
     lunes = lunes_de(hoy)
-    por_dia = {fila["dia"]: fila for fila in registros}
-    validos = [
-        fila for fila in registros
-        if fila["estado"] == "validado" and fila["dia"] <= hoy.isoformat()
-    ]
-    dias_validos = {fila["dia"] for fila in validos}
+    por_dia = {date.fromisoformat(fila["dia"]): fila for fila in registros}
+    dias_validos = {
+        fecha: fila
+        for fecha, fila in por_dia.items()
+        if fila["estado"] == "validado" and fecha <= hoy and es_dia_reto(fecha)
+    }
 
-    dia_racha = hoy if hoy.isoformat() in dias_validos else hoy - timedelta(days=1)
-    racha = 0
-    while dia_racha.isoformat() in dias_validos:
-        racha += 1
+    dia_racha = min(hoy, FIN_RETO)
+    if dia_racha == hoy and hoy not in dias_validos:
         dia_racha -= timedelta(days=1)
+    racha = 0
+    while dia_racha >= INICIO_RETO:
+        if dia_racha.weekday() != 6:
+            if dia_racha not in dias_validos:
+                break
+            racha += 1
+        dia_racha -= timedelta(days=1)
+
+    validos = dias_validos.values()
 
     semana = []
     for indice, nombre in enumerate(DIAS):
         fecha = lunes + timedelta(days=indice)
-        fila = por_dia.get(fecha.isoformat())
+        fila = por_dia.get(fecha)
         if fecha > hoy:
             estado = "futuro"
         elif fila is None:
             estado = "libre"
-        elif fila["estado"] == "validado":
+        elif fecha in dias_validos:
             estado = "validado"
         elif fila["fin_ejercicio"] > instante:
             estado = "activo"

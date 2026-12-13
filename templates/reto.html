@@ -1,116 +1,121 @@
 {% extends "base.html" %}
 {% block contenido %}
-<section class="portada">
-  <h1>Reto <em>Spider-Man</em></h1>
-  <p>{{ g.usuario.nombre }} · {{ dia }} · Hora de Colombia</p>
+<section class="portada portada-tracker">
+  <div>
+    <h1>Reto <em>Spider-Man</em></h1>
+    <p>{{ g.usuario.nombre }} · {{ dia }} · Hora de Colombia</p>
+  </div>
+  <a class="enlace-tracker" href="{{ url_for('primer_dia.registro') }}">Registro manual</a>
 </section>
 
-<p>
-  <a href="{{ url_for('primer_dia.registro') }}">Registrar entrenamiento manual</a>
-</p>
+<div class="tablero-tracker">
+  <div>
+    <section class="tarjeta reloj reloj-tracker" id="reloj" data-url="{{ url_for('reto.reloj') }}"
+             data-dia="{{ dia }}" data-duracion-descanso="{{ duracion_descanso }}">
+      <div class="reloj-cabecera">
+        <div class="reloj-lectura">
+          <p id="fase" class="fase" aria-live="polite">Cargando reto</p>
+          <div class="tiempo" id="tiempo" role="timer">20:00</div>
+          <p id="restante" hidden></p>
+          <p class="rondas-tracker"><strong id="rondas">0</strong> rondas completadas</p>
+          <p id="resumen-dominadas" class="nota" hidden></p>
+        </div>
 
-<div class="panel">
-  <section class="tarjeta reloj" id="reloj" data-url="{{ url_for('reto.reloj') }}"
-           data-dia="{{ dia }}" data-duracion-descanso="{{ duracion_descanso }}">
-    <div class="reloj-cabecera">
-      <div class="reloj-lectura">
-        <p id="fase" class="fase" aria-live="polite">Cargando reto</p>
-        <div class="tiempo" id="tiempo" role="timer">20:00</div>
-        <p id="restante" hidden></p>
+        <canvas id="spider-reto" class="spider-reto" width="300" height="320"
+                data-alto="{{ avatar.alto }}" data-ancho="{{ avatar.ancho }}"
+                data-definicion="{{ avatar.definicion_actual }}" aria-hidden="true"></canvas>
       </div>
 
-      <canvas id="spider-reto" class="spider-reto" width="300" height="320"
-              data-alto="{{ avatar_alto }}" data-ancho="{{ avatar_ancho }}"
-              aria-hidden="true"></canvas>
-    </div>
+      <div class="controles-tracker">
+        <label id="campo-dominadas">
+          Tipo de dominadas
+          <select id="tipo-dominadas">
+            <option value="">Selecciona una opción</option>
+            <option value="normal">Normales</option>
+            <option value="apoyo">Asistidas con cajón</option>
+          </select>
+        </label>
 
-    <p><strong id="rondas">0</strong> rondas completadas</p>
-    <p id="resumen-dominadas" class="nota" hidden></p>
+        <div class="acciones-reloj">
+          <button id="accion" type="button" disabled>Iniciar reto</button>
+          <button id="cancelar-entreno" type="button" class="secundario" hidden>
+            Cancelar entrenamiento
+          </button>
+        </div>
+      </div>
+      <p id="error-reloj" role="status" class="error"></p>
+    </section>
 
-    <label id="campo-dominadas">
-      Tipo de dominadas
-      <select id="tipo-dominadas">
-        <option value="">Selecciona una opción</option>
-        <option value="normal">Normales</option>
-        <option value="apoyo">Asistidas con cajón</option>
-      </select>
-    </label>
+    <section id="resumen-entreno" class="tarjeta resumen-entreno" aria-labelledby="titulo-resumen" hidden>
+      <h2 id="titulo-resumen">Entrenamiento completado</h2>
+      <dl class="metricas-entreno">
+        <div><dt>Rondas completas</dt><dd id="resumen-rondas">0</dd></div>
+        <div><dt>Tiempo activo</dt><dd id="resumen-activo">20:00</dd></div>
+        <div><dt>Descanso total</dt><dd id="resumen-descanso">00:00</dd></div>
+      </dl>
+      <p class="nota" id="estado-resumen" role="status"></p>
+      <div id="evidencia" hidden>
+        <h3>Evidencia del reto</h3>
+        <p>Apple Watch o Garmin: adjunta una captura del entrenamiento donde se vea la fecha.</p>
+        <p>Si entrenaste sin reloj, tómate una foto al terminar con este código escrito en un papel:</p>
+        <p><strong class="codigo" id="codigo"></strong></p>
 
-    <div class="acciones-reloj">
-      <button id="accion" type="button" disabled>Iniciar reto</button>
-      <button id="cancelar-entreno" type="button" class="secundario" hidden>
-        Cancelar entrenamiento
-      </button>
-    </div>
-    <p id="error-reloj" role="status" class="error"></p>
-  </section>
+        <form action="{{ url_for('reto.subir_evidencia') }}" method="post"
+              enctype="multipart/form-data" class="campos">
+          <input type="hidden" name="csrf" value="{{ session.csrf }}">
+          <input type="hidden" name="dia" value="{{ dia }}">
+          <label>Tipo de evidencia
+            <select name="origen" required>
+              <option value="">Selecciona una opción</option>
+              {% for valor, nombre in origenes.items() %}
+                <option value="{{ valor }}">{{ nombre }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label>Imagen · máximo 10 MB
+            <input type="file" name="imagen" accept="image/*,.heic,.heif" required>
+          </label>
+          <button>Enviar evidencia</button>
+        </form>
+      </div>
 
-  <section class="tarjeta">
-    <h2>Una ronda</h2>
-    <ul class="ejercicios">
-      <li><strong>5</strong> dominadas</li>
-      <li><strong>10</strong> flexiones</li>
-      <li><strong>15</strong> sentadillas</li>
-    </ul>
-    <p class="nota">Cada descanso dura 1:30. Luego, el reloj de ejercicio continúa automáticamente.</p>
-  </section>
-</div>
+      <p class="enlace-posiciones"><a href="{{ url_for('reto.posiciones') }}">Ver tabla de posiciones</a></p>
+    </section>
 
-<section id="resumen-entreno" class="tarjeta resumen-entreno" aria-labelledby="titulo-resumen" hidden>
-  <h2 id="titulo-resumen">Entrenamiento completado</h2>
-  <dl class="metricas-entreno">
-    <div><dt>Rondas completas</dt><dd id="resumen-rondas">0</dd></div>
-    <div><dt>Tiempo activo</dt><dd id="resumen-activo">20:00</dd></div>
-    <div><dt>Descanso total</dt><dd id="resumen-descanso">00:00</dd></div>
-  </dl>
-  <p class="nota" id="estado-resumen" role="status"></p>
-  <div id="evidencia" hidden>
-    <h3>Evidencia del reto</h3>
-    <p>Apple Watch o Garmin: adjunta una captura del entrenamiento donde se vea la fecha.</p>
-    <p>Si entrenaste sin reloj, tómate una foto al terminar con este código escrito en un papel:</p>
-    <p><strong class="codigo" id="codigo"></strong></p>
-
-    <form action="{{ url_for('reto.subir_evidencia') }}" method="post"
-          enctype="multipart/form-data" class="campos">
-      <input type="hidden" name="csrf" value="{{ session.csrf }}">
-      <input type="hidden" name="dia" value="{{ dia }}">
-      <label>Tipo de evidencia
-        <select name="origen" required>
-          <option value="">Selecciona una opción</option>
-          {% for valor, nombre in origenes.items() %}
-            <option value="{{ valor }}">{{ nombre }}</option>
-          {% endfor %}
-        </select>
-      </label>
-      <label>Imagen · máximo 10 MB
-        <input type="file" name="imagen" accept="image/*,.heic,.heif" required>
-      </label>
-      <button>Enviar evidencia</button>
-    </form>
+    {% include "guias_ejercicios.html" %}
   </div>
 
-  <p class="enlace-posiciones"><a href="{{ url_for('reto.posiciones') }}">Ver tabla de posiciones</a></p>
-</section>
+  <aside aria-label="Rutina y equipo de hoy">
+    <section class="tarjeta">
+      <h2>Una ronda</h2>
+      <ul class="ronda-tracker">
+        <li><strong>5</strong><span>Dominadas</span></li>
+        <li><strong>10</strong><span>Flexiones</span></li>
+        <li><strong>15</strong><span>Sentadillas</span></li>
+      </ul>
+      <p class="nota">20 min de ejercicio · 1:30 entre rondas</p>
+      <a href="{{ url_for('reto.reglas') }}">Ver reglas del reto</a>
+    </section>
 
-{% include "guias_ejercicios.html" %}
-
-<section class="tarjeta">
-  <h2>Equipo de hoy</h2>
-  <table>
-    <thead>
-      <tr><th>Participante</th><th>Rondas</th><th>Estado</th></tr>
-    </thead>
-    <tbody>
-      {% for persona in equipo %}
-        <tr>
-          <td>{{ persona.nombre }}</td>
-          <td>{{ persona.rondas if persona.rondas is not none else "—" }}</td>
-          <td>{{ persona.estado | capitalize }}</td>
-        </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-</section>
+    <section class="tarjeta">
+      <h2>Equipo de hoy</h2>
+      <table>
+        <thead>
+          <tr><th>Participante</th><th>Rondas</th><th>Estado</th></tr>
+        </thead>
+        <tbody>
+          {% for persona in equipo %}
+            <tr>
+              <td>{{ persona.nombre }}</td>
+              <td>{{ persona.rondas if persona.rondas is not none else "—" }}</td>
+              <td>{{ persona.estado | capitalize }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+  </aside>
+</div>
 
 <script src="{{ url_for('static', filename='js/spider_reto.js') }}" defer></script>
 <script src="{{ url_for('static', filename='js/avisos_reto.js') }}" defer></script>

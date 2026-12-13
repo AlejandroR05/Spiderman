@@ -68,8 +68,32 @@
                 {% endif %}
                 {% if dia.pago %}
                   <p>Pago registrado el {{ dia.pago.strftime("%d/%m a las %H:%M") }}.</p>
+                  {% if gestionar and dia.comprobante_por is not none %}
+                    <p>
+                      <a href="{{ url_for('reportes.comprobante_pago', usuario_id=persona.id, fecha=dia.fecha.isoformat()) }}"
+                         target="_blank" rel="noopener">Ver captura de la transferencia</a>
+                      · Adjuntada por {{ dia.comprobante_por }}
+                    </p>
+                  {% endif %}
                 {% endif %}
-                {% if dia.estado in ("falto", "abierto", "justificado") or dia.pago %}
+                {% if gestionar and (dia.saldo or (dia.pago and dia.comprobante_por is none)) %}
+                  <details class="captura-reporte">
+                    <summary>{{ "Adjuntar captura" if dia.pago else "Registrar pago" }}</summary>
+                    <form method="post" enctype="multipart/form-data" class="campos"
+                          action="{{ url_for('reportes.guardar_dia', usuario_id=persona.id, fecha=dia.fecha.isoformat()) }}">
+                      <input type="hidden" name="csrf" value="{{ session.csrf }}">
+                      <label>Captura de la transferencia · máximo 10 MB
+                        <input type="file" name="comprobante" accept="image/*,.heic,.heif" required>
+                      </label>
+                      {% if dia.pago %}
+                        <button name="accion" value="adjuntar_comprobante">Guardar captura</button>
+                      {% else %}
+                        <button name="accion" value="registrar_pago">Guardar pago</button>
+                      {% endif %}
+                    </form>
+                  </details>
+                {% endif %}
+                {% if gestionar and (dia.estado in ("falto", "abierto", "justificado") or dia.pago) %}
                   <form method="post" class="controles-reporte"
                         action="{{ url_for('reportes.guardar_dia', usuario_id=persona.id, fecha=dia.fecha.isoformat()) }}">
                     <input type="hidden" name="csrf" value="{{ session.csrf }}">
@@ -80,8 +104,6 @@
                     {% endif %}
                     {% if dia.pago %}
                       <button class="secundario" name="accion" value="quitar_pago">Quitar registro de pago</button>
-                    {% elif dia.saldo %}
-                      <button name="accion" value="registrar_pago">Registrar pago</button>
                     {% endif %}
                   </form>
                 {% endif %}
@@ -95,6 +117,7 @@
   </section>
 {% endif %}
 
+{% if editar_grupo %}
 <section class="tarjeta">
   <h2>Participantes oficiales</h2>
   <details class="detalle-reporte" {% if not reporte.participantes %}open{% endif %}>
@@ -113,4 +136,5 @@
     </form>
   </details>
 </section>
+{% endif %}
 {% endblock %}
