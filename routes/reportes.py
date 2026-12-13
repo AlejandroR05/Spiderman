@@ -52,6 +52,7 @@ def semanal():
         anterior=lunes - timedelta(weeks=1) if lunes > INICIO_RETO else None,
         siguiente=lunes + timedelta(weeks=1) if lunes < semana_de(None, ahora.date()) else None,
         gestionar=puede_gestionar(conexion),
+        dia_para_pagar=request.args.get("pago"),
         editar_grupo=editar_grupo,
         usuarios=usuarios,
         multa=MULTA,
@@ -200,4 +201,3 @@ def comprobante_pago(usuario_id, fecha):
     if prueba is None:
         abort(404)
     return Response(prueba["imagen"], mimetype="image/jpeg")
-

@@ -1,7 +1,7 @@
 import os
 import secrets
 
-from flask import (Flask, abort, flash, g, jsonify, redirect, request, session, url_for,)
+from flask import (Flask, abort, flash, g, jsonify, redirect, render_template, request, session, url_for,)
 from routes.primer_dia import primer_dia
 from core.db import bd, inicializar_bd
 from routes.cuentas import cuentas
@@ -14,12 +14,25 @@ app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
     SESSION_COOKIE_SECURE=os.environ.get("RENDER") == "true",
+    SPIDEY_ANIO=2026,
+    SPIDEY_TITULAR=os.environ.get("SPIDEY_TITULAR", "").strip() or "Spidey Tracker",
 )
 inicializar_bd(app)
 app.register_blueprint(cuentas)
 app.register_blueprint(reto)
 app.register_blueprint(primer_dia)
 app.register_blueprint(reportes)
+
+@app.get("/legal")
+def aviso_legal():
+    contacto = {
+        "responsable": os.environ.get("SPIDEY_RESPONSABLE", "").strip(),
+        "correo": os.environ.get("SPIDEY_CORREO_PRIVACIDAD", "").strip(),
+        "direccion": os.environ.get("SPIDEY_DIRECCION", "").strip(),
+        "telefono": os.environ.get("SPIDEY_TELEFONO", "").strip(),
+    }
+    return render_template("legal.html", contacto=contacto)
+
 
 @app.before_request
 def preparar_solicitud():
@@ -34,7 +47,7 @@ def preparar_solicitud():
         (session.get("usuario_id"),),
     ).fetchone()
 
-    if g.usuario is None and request.endpoint != "cuentas.acceso":
+    if g.usuario is None and request.endpoint not in ("cuentas.acceso", "aviso_legal"):
         if request.endpoint == "reto.reloj":
             return jsonify(error="Vuelve a iniciar sesión."), 401
         return redirect(url_for("cuentas.acceso"))

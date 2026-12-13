@@ -1,9 +1,16 @@
 from collections import Counter
 from datetime import date, timedelta
 
-from services.reloj import FIN_RETO, INICIO_RETO, es_dia_reto
+from services.reloj import FIN_RETO, INICIO_RETO, es_dia_reto, puede_recibir_evidencia
 
 DIAS = ("Lun", "Mar", "Mié", "Jue", "Vie", "Sáb")
+SPIDER = {"codigo": "spider", "nombre": "Spider-Man", "rasgo": ""}
+VILLANOS = (
+    {"codigo": "duende", "nombre": "Duende Verde", "rasgo": "Planeador"},
+    {"codigo": "arena", "nombre": "Hombre de Arena", "rasgo": "Tormenta de arena"},
+    {"codigo": "octopus", "nombre": "Doctor Octopus", "rasgo": "Cuatro brazos mecánicos"},
+    {"codigo": "venom", "nombre": "Venom", "rasgo": "Simbionte"},
+)
 ESTADOS = {
     "validado": ("Validado", "✓"),
     "falta": ("Falta evidencia", "!"),
@@ -30,13 +37,16 @@ def evolucion_avatar(medida, dias_validados, hoy):
     fechas = {date.fromisoformat(dia) for dia in dias_validados}
     por_semana = Counter(lunes_de(dia) for dia in fechas if dia <= hoy and es_dia_reto(dia))
     completas = sum(total == len(DIAS) for semana, total in por_semana.items() if semana < lunes)
-    avance = completas + por_semana[lunes] / len(DIAS)
+    validos_semana = por_semana[lunes]
+    avance = completas + validos_semana / len(DIAS)
+    definicion_base = .32
 
     return {
         "alto": round(alto, 3),
         "ancho": round(ancho, 3),
-        "definicion_inicio": round(min(1, .32 + .06 * completas), 3),
-        "definicion_actual": round(min(1, .32 + .06 * avance), 3),
+        "definicion_base": definicion_base,
+        "definicion_actual": round(min(1, definicion_base + .06 * avance), 3),
+        "semanas_completas": completas + int(validos_semana == len(DIAS)),
     }
 
 
@@ -47,6 +57,8 @@ def tabla_semanal(conexion, lunes, corte):
         FROM usuarios u
         LEFT JOIN entrenos e ON e.usuario_id = u.id AND e.dia BETWEEN ? AND ?
         LEFT JOIN evidencias_registradas r ON r.entreno_id = e.id
+        LEFT JOIN participantes_reporte s ON s.usuario_id = u.id
+        WHERE s.usuario_id IS NOT NULL OR NOT EXISTS (SELECT 1 FROM participantes_reporte)
         """,
         (lunes.isoformat(), corte.isoformat()),
     ).fetchall()
@@ -58,27 +70,37 @@ def tabla_semanal(conexion, lunes, corte):
             por_usuario[usuario] = {
                 "id": usuario,
                 "nombre": fila["nombre"],
-                "puntos": 0,
+                "cumplidos": 0,
                 "rondas": 0,
             }
 
         participante = por_usuario[usuario]
         if fila["estado"] == "validado":
-            participante["puntos"] += 1
+            participante["cumplidos"] += 1
             participante["rondas"] += fila["rondas"]
 
+    return clasificar_posiciones(por_usuario.values())
+
+
+def clasificar_posiciones(participantes):
     posiciones = sorted(
-        por_usuario.values(),
-        key=lambda p: (-p["rondas"], -bool(p["puntos"]), p["nombre"]),
+        participantes,
+        key=lambda p: (-p["rondas"], not p["cumplidos"], p["nombre"]),
     )
     anterior = None
     puesto = 0
     for numero, participante in enumerate(posiciones, start=1):
+        participante["puesto"] = None
+        participante["personaje"] = None
+        if not participante["cumplidos"]:
+            continue
+
         marca = participante["rondas"]
         if marca != anterior:
             puesto = numero
             anterior = marca
-        participante["puesto"] = puesto if participante["puntos"] else None
+        participante["puesto"] = puesto
+        participante["personaje"] = SPIDER if puesto == 1 else VILLANOS[(puesto - 2) % len(VILLANOS)]
 
     return posiciones
 
@@ -108,9 +130,15 @@ def progreso_entrenamiento(registros, ahora):
     validos = dias_validos.values()
 
     semana = []
+    dias_disponibles = 0
     for indice, nombre in enumerate(DIAS):
         fecha = lunes + timedelta(days=indice)
         fila = por_dia.get(fecha)
+        if fecha not in dias_validos and es_dia_reto(fecha) and (
+            fecha > hoy or puede_recibir_evidencia(fecha, ahora)
+        ):
+            dias_disponibles += 1
+
         if fecha > hoy:
             estado = "futuro"
         elif fila is None:
@@ -131,6 +159,7 @@ def progreso_entrenamiento(registros, ahora):
     return {
         "semana": semana,
         "dias_semana": sum(dia["estado"] == "validado" for dia in semana),
+        "dias_disponibles": dias_disponibles,
         "racha": racha,
         "record": max(
             (fila["rondas"] for fila in validos if fila["rondas"] is not None),

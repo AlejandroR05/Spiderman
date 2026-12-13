@@ -209,3 +209,61 @@ main {
   .portada-tracker { min-height: 0; }
   .reloj-tracker .acciones-reloj button { width: 100%; }
 }
+
+.encabezado-mi-dia {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin-bottom: .75rem;
+}
+
+.encabezado-mi-dia h2 { margin: 0; }
+.numero-dia { color: var(--suave); font-weight: 650; font-size: .88rem; }
+.reloj-tracker .fase-cumplida { color: #a5f5cb; }
+#plazo-evidencia { font-size: .9rem; margin: 0 0 .45rem; }
+
+.accion-dia {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: .6rem .8rem;
+  border-radius: .5rem;
+  background: var(--rojo);
+  color: #fff;
+  text-decoration: none;
+  font-weight: 750;
+}
+
+.accion-dia:hover { background: #df2246; }
+
+.monto-saldo { color: var(--suave); }
+.monto-saldo strong { color: #f5f6ff; font-size: 1.65rem; font-variant-numeric: tabular-nums; }
+.detalle-saldo { margin-top: .75rem; }
+.detalle-saldo summary { cursor: pointer; min-height: 44px; padding-block: .6rem; }
+.detalle-saldo ol { margin: .35rem 0 0; padding-left: 1.2rem; }
+.detalle-saldo li + li { margin-top: .5rem; }
+
+.pie-tracker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .65rem 1.2rem;
+  justify-content: space-between;
+  width: min(1140px, calc(100% - 2rem));
+  margin: 0 auto;
+  padding: 1rem 0 1.5rem;
+  border-top: 1px solid var(--borde);
+  color: var(--suave);
+  font-size: .88rem;
+}
+
+.aviso-legal ul { display: grid; gap: .6rem; padding-left: 1.25rem; }
+.aviso-legal dl:not(:empty) { margin-bottom: .75rem; }
+
+@media (max-width: 480px) {
+  .acciones-reloj .accion-dia, .acciones-reloj .enlace-tracker { width: 100%; }
+  .acciones-reloj .enlace-tracker { justify-content: center; }
+}

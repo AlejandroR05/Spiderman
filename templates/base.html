@@ -57,6 +57,11 @@
     {% block contenido %}{% endblock %}
   </main>
 
+  <footer class="pie-tracker">
+    <span>© {{ config.SPIDEY_ANIO }} {{ config.SPIDEY_TITULAR }}</span>
+    <a href="{{ url_for('aviso_legal') }}">Aviso legal y privacidad</a>
+  </footer>
+
   {% if g.usuario %}
     {% include "guia_inicio.html" %}
     <script src="{{ url_for('static', filename='js/guia_inicio.js') }}" defer></script>

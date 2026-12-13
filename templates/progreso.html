@@ -43,23 +43,33 @@
 </section>
 
 <section class="tarjeta">
-  <h2>Tu Spider-Man esta semana</h2>
-  <p class="nota">Tu avatar marca más el abdomen y los brazos con cada entrenamiento validado. Al completar los seis días de la semana, conserva ese avance.</p>
+  <h2>Evolución del avatar</h2>
+  <p class="marcador-semana"><strong>{{ avatar.semanas_completas }}</strong>
+    {{ "semana completa" if avatar.semanas_completas == 1 else "semanas completas" }}</p>
+  {% set faltan = 6 - progreso.dias_semana %}
+  {% if faltan == 0 %}
+    <p class="nota">Semana completa. Tu avatar conserva la definición que ganaste.</p>
+  {% elif faltan <= progreso.dias_disponibles %}
+    <p class="nota">Te {{ "falta" if faltan == 1 else "faltan" }} {{ faltan }}
+      {{ "día válido" if faltan == 1 else "días válidos" }} para conservar el avance de esta semana.</p>
+  {% else %}
+    <p class="nota">El avatar conserva la definición ganada en las semanas completas.</p>
+  {% endif %}
 
   <div class="evolucion-spider">
     <figure>
       <canvas class="spider-reto" width="300" height="320" data-spider-progreso
               data-alto="{{ avatar.alto }}" data-ancho="{{ avatar.ancho }}"
-              data-definicion="{{ avatar.definicion_inicio }}"
+              data-definicion="{{ avatar.definicion_base }}"
               aria-hidden="true"></canvas>
-      <figcaption>Inicio de semana</figcaption>
+      <figcaption>Inicio del reto</figcaption>
     </figure>
     <figure>
       <canvas class="spider-reto" width="300" height="320" data-spider-progreso
               data-alto="{{ avatar.alto }}" data-ancho="{{ avatar.ancho }}"
               data-definicion="{{ avatar.definicion_actual }}"
               aria-hidden="true"></canvas>
-      <figcaption>Hoy · {{ progreso.dias_semana }} {{ "día validado" if progreso.dias_semana == 1 else "días validados" }}</figcaption>
+      <figcaption>Hoy</figcaption>
     </figure>
   </div>
 </section>

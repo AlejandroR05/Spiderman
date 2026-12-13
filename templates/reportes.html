@@ -50,11 +50,13 @@
           {% endfor %}
         </ol>
 
-        <details class="detalle-reporte">
+        {% set abrir_pagos = gestionar and dia_para_pagar and persona.id == g.usuario.id %}
+        <details class="detalle-reporte" {% if abrir_pagos %}open{% endif %}>
           <summary>Ver evidencias y pagos</summary>
           {% for dia in persona.dias %}
             {% if dia.estado != "programado" %}
-              <div class="revision">
+              {% set fecha_registro = dia.fecha.isoformat() %}
+              <div class="revision" id="pago-{{ persona.id }}-{{ fecha_registro }}">
                 <p><strong>{{ dia.fecha.strftime("%d/%m") }}</strong>
                   {% if dia.evidencia_id is not none %}
                     · <a href="{{ url_for('reto.ver_evidencia', entreno_id=dia.evidencia_id) }}" target="_blank" rel="noopener">Ver evidencia</a>
@@ -77,7 +79,7 @@
                   {% endif %}
                 {% endif %}
                 {% if gestionar and (dia.saldo or (dia.pago and dia.comprobante_por is none)) %}
-                  <details class="captura-reporte">
+                  <details class="captura-reporte" {% if abrir_pagos and dia_para_pagar == fecha_registro %}open{% endif %}>
                     <summary>{{ "Adjuntar captura" if dia.pago else "Registrar pago" }}</summary>
                     <form method="post" enctype="multipart/form-data" class="campos"
                           action="{{ url_for('reportes.guardar_dia', usuario_id=persona.id, fecha=dia.fecha.isoformat()) }}">

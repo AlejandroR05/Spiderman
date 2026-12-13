@@ -2,6 +2,10 @@ const panel = document.querySelector("#reloj");
 const tiempo = document.querySelector("#tiempo");
 const fase = document.querySelector("#fase");
 const restante = document.querySelector("#restante");
+const plazoEvidencia = document.querySelector("#plazo-evidencia");
+const controlesDia = document.querySelector("#controles-dia");
+const subirEvidenciaDia = document.querySelector("#subir-evidencia-dia");
+const verEvidenciaDia = document.querySelector("#ver-evidencia-dia");
 const rondas = document.querySelector("#rondas");
 const boton = document.querySelector("#accion");
 const cancelarEntreno = document.querySelector("#cancelar-entreno");
@@ -26,6 +30,7 @@ let cargado = false;
 let enviando = false;
 let desfase = 0;
 let cierreEvidencia = null;
+let descansoSemanal = false;
 let siguienteConsulta = 0;
 
 function formato(segundos) {
@@ -61,6 +66,12 @@ async function sincronizar(accion) {
     }
 
     cierreEvidencia = datos.cierre_evidencia;
+    descansoSemanal = datos.descanso_semanal;
+    if (datos.evidencia_url) {
+      verEvidenciaDia.href = datos.evidencia_url;
+    } else {
+      verEvidenciaDia.removeAttribute("href");
+    }
     desfase = datos.ahora - Date.now() / 1000;
     entreno = datos.entreno;
     cargado = true;
@@ -90,7 +101,7 @@ function pintar() {
   const descansando = Boolean(entreno && ahora < entreno.fin_descanso);
   const terminado = Boolean(entreno && ahora >= entreno.fin_ejercicio);
   const retoActivo = Boolean(entreno && !terminado);
-  const registroManual = entreno?.fin_ejercicio === 0 && entreno.estado === "validado";
+  const diaCumplido = entreno?.estado === "validado";
   const admiteEvidencia = cierreEvidencia !== null && ahora < cierreEvidencia;
   const relojCerrado = !entreno && !admiteEvidencia;
   window.avisosReto?.actualizar(
@@ -108,13 +119,24 @@ function pintar() {
     guiasDuranteReto.hidden = guiasOcultas;
   }
 
-  const textoFase = registroManual ? "Entrenamiento registrado"
-    : terminado ? "Ejercicio completo"
+  const textoFase = diaCumplido ? "Día cumplido"
+    : terminado ? (admiteEvidencia ? "Falta evidencia" : "Registro cerrado")
     : descansando ? "Descanso"
     : entreno ? "Ejercicio"
+    : descansoSemanal ? "Domingo de descanso"
     : cierreEvidencia === null ? "Sin jornada de reto"
     : relojCerrado ? "Registro cerrado" : "Listo para empezar";
   if (fase.textContent !== textoFase) fase.textContent = textoFase;
+  fase.classList.toggle("fase-cumplida", diaCumplido);
+
+  plazoEvidencia.hidden = !terminado || diaCumplido || !admiteEvidencia;
+  if (!plazoEvidencia.hidden) {
+    const minutos = Math.ceil((cierreEvidencia - ahora) / 60);
+    const horas = Math.floor(minutos / 60);
+    const duracion = horas ? `${horas} h ${minutos % 60} min` : `${minutos} min`;
+    const textoPlazo = `Te quedan ${duracion} para subir la foto.`;
+    if (plazoEvidencia.textContent !== textoPlazo) plazoEvidencia.textContent = textoPlazo;
+  }
 
   const ejercicio = entreno
     ? entreno.fin_ejercicio - Math.max(ahora, entreno.fin_descanso)
@@ -136,14 +158,15 @@ function pintar() {
     asistida: tipoDominadas.value === "apoyo",
   });
 
-  tiempo.hidden = registroManual || relojCerrado;
+  tiempo.hidden = terminado || relojCerrado;
   tiempo.textContent = formato(descansando ? entreno.fin_descanso - ahora : ejercicio);
   restante.hidden = !descansando;
   restante.textContent = `Ejercicio restante · ${formato(ejercicio)}`;
   rondas.textContent = entreno?.rondas ?? 0;
+  rondas.parentElement.hidden = relojCerrado;
 
-  campoDominadas.hidden = registroManual || relojCerrado;
-  resumenDominadas.hidden = registroManual || !entreno?.rondas;
+  campoDominadas.hidden = terminado || relojCerrado;
+  resumenDominadas.hidden = !(entreno?.fin_ejercicio > 0 && entreno.rondas);
   if (!resumenDominadas.hidden) {
     const sinDetalle = entreno.sin_detalle ? ` · ${entreno.sin_detalle} sin detalle` : "";
     resumenDominadas.textContent =
@@ -156,19 +179,17 @@ function pintar() {
 
   const sesionCompleta = terminado && entreno.fin_ejercicio > 0;
   resumenEntreno.hidden = !sesionCompleta;
-  evidencia.hidden = !sesionCompleta || !admiteEvidencia || !entreno.codigo || Boolean(entreno.estado);
+  evidencia.hidden = !sesionCompleta || !admiteEvidencia || !entreno.codigo || diaCumplido;
   codigo.textContent = entreno?.codigo ?? "";
+  subirEvidenciaDia.hidden = evidencia.hidden;
+  verEvidenciaDia.hidden = !verEvidenciaDia.hasAttribute("href");
+  controlesDia.hidden = boton.hidden && subirEvidenciaDia.hidden && verEvidenciaDia.hidden;
+  estadoResumen.hidden = !sesionCompleta || diaCumplido || admiteEvidencia;
 
   if (sesionCompleta) {
     resumenRondas.textContent = entreno.rondas;
     resumenActivo.textContent = formato(DURACION_RETO);
     resumenDescanso.textContent = formato(entreno.rondas * DURACION_DESCANSO);
-
-    const textoResumen = entreno.estado === "validado"
-      ? "Evidencia validada. Este día ya suma en la tabla."
-      : admiteEvidencia ? "Adjunta tu evidencia antes de las 11:59 p. m."
-        : "Cerró el plazo para subir evidencia de este día.";
-    if (estadoResumen.textContent !== textoResumen) estadoResumen.textContent = textoResumen;
   }
 
   if (terminado && admiteEvidencia && !entreno.codigo && !entreno.estado &&
@@ -190,6 +211,10 @@ boton.addEventListener("click", () => {
   }
 
   sincronizar(entreno ? "descansar" : "iniciar");
+});
+
+subirEvidenciaDia.addEventListener("click", () => {
+  evidencia.focus({ preventScroll: true });
 });
 
 cancelarEntreno.addEventListener("click", () => {

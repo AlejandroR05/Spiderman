@@ -11,12 +11,20 @@
 <div class="tablero-tracker">
   <div>
     <section class="tarjeta reloj reloj-tracker" id="reloj" data-url="{{ url_for('reto.reloj') }}"
-             data-dia="{{ dia }}" data-duracion-descanso="{{ duracion_descanso }}">
+             data-dia="{{ dia }}" data-duracion-descanso="{{ duracion_descanso }}"
+             aria-labelledby="titulo-mi-dia">
+      <header class="encabezado-mi-dia">
+        <h2 id="titulo-mi-dia">Mi día</h2>
+        {% if numero_dia %}
+          <span class="numero-dia">Día {{ numero_dia }} de 90</span>
+        {% endif %}
+      </header>
       <div class="reloj-cabecera">
         <div class="reloj-lectura">
           <p id="fase" class="fase" aria-live="polite">Cargando reto</p>
           <div class="tiempo" id="tiempo" role="timer">20:00</div>
           <p id="restante" hidden></p>
+          <p id="plazo-evidencia" class="nota" hidden></p>
           <p class="rondas-tracker"><strong id="rondas">0</strong> rondas completadas</p>
           <p id="resumen-dominadas" class="nota" hidden></p>
         </div>
@@ -26,7 +34,7 @@
                 data-definicion="{{ avatar.definicion_actual }}" aria-hidden="true"></canvas>
       </div>
 
-      <div class="controles-tracker">
+      <div class="controles-tracker" id="controles-dia">
         <label id="campo-dominadas">
           Tipo de dominadas
           <select id="tipo-dominadas">
@@ -38,6 +46,8 @@
 
         <div class="acciones-reloj">
           <button id="accion" type="button" disabled>Iniciar reto</button>
+          <a id="subir-evidencia-dia" class="accion-dia" href="#evidencia" hidden>Subir evidencia</a>
+          <a id="ver-evidencia-dia" class="enlace-tracker" hidden>Ver mi evidencia</a>
           <button id="cancelar-entreno" type="button" class="secundario" hidden>
             Cancelar entrenamiento
           </button>
@@ -53,8 +63,8 @@
         <div><dt>Tiempo activo</dt><dd id="resumen-activo">20:00</dd></div>
         <div><dt>Descanso total</dt><dd id="resumen-descanso">00:00</dd></div>
       </dl>
-      <p class="nota" id="estado-resumen" role="status"></p>
-      <div id="evidencia" hidden>
+      <p class="nota" id="estado-resumen" role="status" hidden>Cerró el plazo para subir evidencia de este día.</p>
+      <div id="evidencia" tabindex="-1" hidden>
         <h3>Evidencia del reto</h3>
         <p>Apple Watch o Garmin: adjunta una captura del entrenamiento donde se vea la fecha.</p>
         <p>Si entrenaste sin reloj, tómate una foto al terminar con este código escrito en un papel:</p>
@@ -85,7 +95,7 @@
     {% include "guias_ejercicios.html" %}
   </div>
 
-  <aside aria-label="Rutina y equipo de hoy">
+  <aside aria-label="Rutina, saldo y equipo de hoy">
     <section class="tarjeta">
       <h2>Una ronda</h2>
       <ul class="ronda-tracker">
@@ -96,6 +106,42 @@
       <p class="nota">20 min de ejercicio · 1:30 entre rondas</p>
       <a href="{{ url_for('reto.reglas') }}">Ver reglas del reto</a>
     </section>
+
+    {% if saldo is not none %}
+      <section class="tarjeta saldo-tracker" aria-labelledby="titulo-mi-saldo">
+        <h2 id="titulo-mi-saldo">Mi saldo</h2>
+        <p class="monto-saldo"><strong>{{ pesos(saldo.total) }}</strong> COP pendientes</p>
+        {% if saldo.pendientes %}
+          {% set deuda = saldo.pendientes[0] %}
+          {% set fecha = deuda.fecha.isoformat() %}
+          <p class="nota">
+            Multa del {{ deuda.fecha.strftime("%d/%m") }} · {{ "Venció el" if deuda.vencida else "Vence el" }}
+            {{ deuda.vence.strftime("%d/%m a las %H:%M") }}
+          </p>
+          <a class="accion-dia"
+             href="{{ url_for('reportes.semanal', semana=fecha, pago=fecha, _anchor='pago-' ~ g.usuario.id ~ '-' ~ fecha) }}">Registrar pago</a>
+          {% if saldo.pendientes | length > 1 %}
+            <details class="detalle-saldo">
+              <summary>Ver las demás multas</summary>
+              <ol>
+                {% for deuda in saldo.pendientes[1:] %}
+                  {% set fecha = deuda.fecha.isoformat() %}
+                  <li>
+                    <a href="{{ url_for('reportes.semanal', semana=fecha, pago=fecha, _anchor='pago-' ~ g.usuario.id ~ '-' ~ fecha) }}">
+                      {{ deuda.fecha.strftime("%d/%m") }} · {{ pesos(deuda.saldo) }}
+                    </a>
+                    <span class="nota">· {{ "Venció el" if deuda.vencida else "Vence el" }}
+                      {{ deuda.vence.strftime("%d/%m a las %H:%M") }}</span>
+                  </li>
+                {% endfor %}
+              </ol>
+            </details>
+          {% endif %}
+        {% else %}
+          <p class="nota">Estás al día con los pagos.</p>
+        {% endif %}
+      </section>
+    {% endif %}
 
     <section class="tarjeta">
       <h2>Equipo de hoy</h2>

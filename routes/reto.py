@@ -23,7 +23,7 @@ from services.reloj import (
     AVISO_EVIDENCIA, DESCANSO, EJERCICIO, FIN_RETO, INICIO_RETO, ahora_en_colombia,
     cierre_evidencia, es_dia_reto, estado_del_reloj, puede_recibir_evidencia,
 )
-from services.reportes import MULTA, pesos, semana_de
+from services.reportes import MULTA, pesos, saldo_usuario, semana_de
 
 reto = Blueprint("reto", __name__)
 ORIGENES = {
@@ -36,7 +36,9 @@ ORIGENES = {
 @reto.get("/")
 def inicio():
     ahora = ahora_en_colombia()
-    dia = ahora.date().isoformat()
+    hoy = ahora.date()
+    dia = hoy.isoformat()
+    usuario_id = g.usuario["id"]
     conexion = bd()
 
     medidas = conexion.execute(
@@ -47,7 +49,7 @@ def inicio():
         ORDER BY mes DESC
         LIMIT 1
         """,
-        (g.usuario["id"],),
+        (usuario_id,),
     ).fetchone()
 
     validados = conexion.execute(
@@ -57,9 +59,10 @@ def inicio():
         JOIN evidencias_registradas r ON r.entreno_id = e.id
         WHERE e.usuario_id = ? AND e.dia <= ? AND r.estado = 'validado'
         """,
-        (g.usuario["id"], dia),
+        (usuario_id, dia),
     ).fetchall()
-    avatar = evolucion_avatar(medidas, (fila["dia"] for fila in validados), ahora.date())
+    avatar = evolucion_avatar(medidas, (fila["dia"] for fila in validados), hoy)
+    numero_dia = (hoy - INICIO_RETO).days + 1 if INICIO_RETO <= hoy <= FIN_RETO else None
 
     equipo = conexion.execute(
         """
@@ -83,6 +86,9 @@ def inicio():
         equipo=equipo,
         origenes=ORIGENES,
         avatar=avatar,
+        numero_dia=numero_dia,
+        saldo=saldo_usuario(conexion, usuario_id, ahora),
+        pesos=pesos,
         duracion_descanso=DESCANSO,
     )
 
@@ -212,7 +218,7 @@ def reloj():
 
     entreno = conexion.execute(
         """
-        SELECT e.fin_ejercicio, e.fin_descanso, e.rondas, e.codigo, r.estado,
+        SELECT e.id, e.fin_ejercicio, e.fin_descanso, e.rondas, e.codigo, r.estado,
                d.normales, d.con_apoyo, d.sin_detalle
         FROM entrenos e
         JOIN resumen_dominadas d ON d.entreno_id = e.id
@@ -226,6 +232,11 @@ def reloj():
         ahora=instante,
         dia=dia,
         cierre_evidencia=cierre_evidencia(hoy).timestamp() if es_dia_reto(hoy) else None,
+        descanso_semanal=INICIO_RETO <= hoy <= FIN_RETO and hoy.weekday() == 6,
+        evidencia_url=(
+            url_for("reto.ver_evidencia", entreno_id=entreno["id"])
+            if entreno and entreno["estado"] == "validado" else None
+        ),
         entreno=estado_del_reloj(entreno, instante) if entreno else None,
     )
 

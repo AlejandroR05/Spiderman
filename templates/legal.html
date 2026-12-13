@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block contenido %}
+<section class="portada portada-tracker">
+  <div>
+    <h1>Aviso <em>legal</em></h1>
+    <p>Condiciones de uso, derechos de autor y privacidad.</p>
+  </div>
+</section>
+
+<div class="reglas-tracker aviso-legal">
+  <section class="tarjeta">
+    <h2>Uso de la app</h2>
+    <p>Spidey Tracker es un proyecto recreativo independiente para registrar entrenamientos y seguir el reto del grupo.</p>
+    <p>Usa tu propia cuenta y adjunta fotos o capturas que tengas permiso para compartir. Las multas se acuerdan entre los integrantes. Aquí se registra el estado del pago.</p>
+  </section>
+
+  <section class="tarjeta">
+    <h2>Derechos de autor</h2>
+    <p>© {{ config.SPIDEY_ANIO }} {{ config.SPIDEY_TITULAR }}. El aviso se refiere al código y al diseño propios del proyecto.</p>
+    <p>Spider-Man y los demás personajes de Marvel pertenecen a sus respectivos titulares. Las marcas y los materiales de terceros conservan sus propios derechos.</p>
+    <p>La app es independiente de Marvel.</p>
+    <a href="https://www.derechodeautor.gov.co/es/otros/software">Derechos de autor del software en Colombia</a>
+  </section>
+
+  <section class="tarjeta">
+    <h2>Datos que usa la app</h2>
+    <ul>
+      <li>El nombre de usuario y un hash de la contraseña permiten el acceso a la cuenta.</li>
+      <li>El peso y la estatura se muestran en <strong>Mi progreso</strong> de tu cuenta.</li>
+      <li>Las personas con cuenta pueden consultar las fotos del reto, las rondas y los reportes de cumplimiento y multas.</li>
+      <li>Las capturas de transferencias se pueden ver desde las cuentas de los participantes oficiales. Adjunta únicamente la información necesaria para identificar el pago.</li>
+    </ul>
+    <p>Una cookie mantiene tu sesión. El navegador también recuerda si ya viste la guía.</p>
+  </section>
+
+  <section class="tarjeta">
+    <h2>Consultas sobre tus datos</h2>
+    <p>Puedes solicitar acceso, actualización o corrección de tus datos. También puedes consultar cuándo procede revocar la autorización o pedir que se eliminen.</p>
+    <dl class="variantes-tracker">
+      {% if contacto.responsable %}
+        <div><dt>Responsable</dt><dd>{{ contacto.responsable }}</dd></div>
+      {% endif %}
+      {% if contacto.correo %}
+        <div><dt>Correo</dt><dd><a href="mailto:{{ contacto.correo }}">{{ contacto.correo }}</a></dd></div>
+      {% endif %}
+      {% if contacto.direccion %}
+        <div><dt>Dirección</dt><dd>{{ contacto.direccion }}</dd></div>
+      {% endif %}
+      {% if contacto.telefono %}
+        <div><dt>Teléfono</dt><dd>{{ contacto.telefono }}</dd></div>
+      {% endif %}
+    </dl>
+    {% if not contacto.correo %}
+      <p>Para una consulta, contacta por privado a quienes coordinan el grupo del reto.</p>
+    {% endif %}
+    <p><a href="https://www.bogotajuridica.gov.co/sisjur/normas/Norma1.jsp?i=49981">Ley 1581 de 2012 · Protección de datos personales</a></p>
+  </section>
+</div>
+{% endblock %}
