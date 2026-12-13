@@ -2,7 +2,7 @@
 {% block contenido %}
 <section class="portada">
   <h1>Registro <em>manual</em></h1>
-  <p>Registra un entrenamiento de hoy o de días anteriores y corrige tus cantidades cuando lo necesites.</p>
+  <p>Registra el entrenamiento de hoy o corrige las cantidades de un día que ya tiene evidencia.</p>
 </section>
 
 <section class="tarjeta">
@@ -22,7 +22,10 @@
           target="_blank" rel="noopener">Ver mi evidencia</a></p>
   {% endif %}
 
-  {% if en_curso %}
+  {% if not tiene_evidencia and not admite_evidencia %}
+    <p>La recepción de evidencias para este día está cerrada.</p>
+    <p class="nota">{{ aviso_evidencia }}</p>
+  {% elif en_curso %}
     <p>Hay un entrenamiento en curso para esta fecha. Cuando termine el temporizador, podrás guardar la evidencia.</p>
     <a href="{{ url_for('reto.inicio') }}">Volver al reto</a>
   {% else %}
@@ -52,6 +55,13 @@
       {% endfor %}
 
       {% if not tiene_evidencia %}
+        {% if not de_reloj %}
+          <div>
+            <input type="checkbox" id="minutos-completos" name="minutos_completos"
+                   value="si" style="width: auto; min-height: 0" required>
+            <label for="minutos-completos" style="display: inline">Completé los 20 minutos de ejercicio.</label>
+          </div>
+        {% endif %}
         <label>Tipo de evidencia
           <select name="origen" required>
             <option value="">Selecciona una opción</option>

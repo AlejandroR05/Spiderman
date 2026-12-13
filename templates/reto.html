@@ -11,7 +11,7 @@
 
 <div class="panel">
   <section class="tarjeta reloj" id="reloj" data-url="{{ url_for('reto.reloj') }}"
-           data-duracion-descanso="{{ duracion_descanso }}">
+           data-dia="{{ dia }}" data-duracion-descanso="{{ duracion_descanso }}">
     <div class="reloj-cabecera">
       <div class="reloj-lectura">
         <p id="fase" class="fase" aria-live="polite">Cargando reto</p>
@@ -73,6 +73,7 @@
     <form action="{{ url_for('reto.subir_evidencia') }}" method="post"
           enctype="multipart/form-data" class="campos">
       <input type="hidden" name="csrf" value="{{ session.csrf }}">
+      <input type="hidden" name="dia" value="{{ dia }}">
       <label>Tipo de evidencia
         <select name="origen" required>
           <option value="">Selecciona una opción</option>

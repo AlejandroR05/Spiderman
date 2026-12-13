@@ -9,6 +9,9 @@
   {% if request.endpoint == "reto.posiciones" %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/podio.css') }}">
   {% endif %}
+  {% if request.endpoint == "reportes.semanal" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/reportes.css') }}">
+  {% endif %}
   {% if g.usuario %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/guia_inicio.css') }}">
   {% endif %}
@@ -23,6 +26,9 @@
       <a href="{{ url_for('reto.posiciones') }}">Posiciones</a>
       <a href="{{ url_for('reto.evidencias_del_equipo') }}">Evidencias</a>
       <a href="{{ url_for('cuentas.progreso') }}">Mi progreso</a>
+      {% if g.usuario.organizador %}
+        <a href="{{ url_for('reportes.semanal') }}">Reportes</a>
+      {% endif %}
       <button type="button" class="secundario" id="abrir-guia-inicio"
               aria-haspopup="dialog" aria-controls="guia-inicio" hidden>Guía</button>
       <form action="{{ url_for('cuentas.salir') }}" method="post">

@@ -6,6 +6,7 @@ from flask import (Flask, abort, flash, g, jsonify, redirect, request, session, 
 from routes.primer_dia import primer_dia
 from core.db import bd, inicializar_bd
 from routes.cuentas import cuentas
+from routes.reportes import reportes
 from routes.reto import reto
 
 app = Flask(__name__)
@@ -19,6 +20,7 @@ inicializar_bd(app)
 app.register_blueprint(cuentas)
 app.register_blueprint(reto)
 app.register_blueprint(primer_dia)
+app.register_blueprint(reportes)
 
 @app.before_request
 def preparar_solicitud():
@@ -69,4 +71,4 @@ def dar_permiso(usuario):
         )
     if not cambio.rowcount:
         raise click.ClickException("Primero crea esa cuenta en la app.")
-    click.echo(f"{usuario} ya puede revisar evidencias.")
+    click.echo(f"{usuario} ya puede gestionar los reportes del reto.")

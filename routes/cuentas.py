@@ -8,7 +8,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from core.db import ERRORES_INTEGRIDAD, bd
 from services.progreso import evolucion_avatar, progreso_entrenamiento
-from services.reloj import ahora_en_colombia
+from services.reloj import ahora_en_colombia, puede_recibir_evidencia
 
 cuentas = Blueprint("cuentas", __name__)
 
@@ -113,15 +113,19 @@ def progreso():
     actual = historial[0] if historial and historial[0]["mes"] == mes else None
     registros = conexion.execute(
         """
-        SELECT e.dia, e.fin_ejercicio, e.rondas, r.estado,
+        SELECT e.id, e.dia, e.fin_ejercicio, r.estado,
+               CASE WHEN e.fin_ejercicio = 0 AND e.rondas = 0
+                         AND r.series_dominadas IS NULL
+                    THEN NULL ELSE e.rondas END AS rondas,
+               r.series_dominadas, r.series_flexiones, r.series_sentadillas,
                d.normales, d.con_apoyo, d.sin_detalle
         FROM entrenos e
         JOIN resumen_dominadas d ON d.entreno_id = e.id
         LEFT JOIN evidencias_registradas r ON r.entreno_id = e.id
-        WHERE e.usuario_id = ?
+        WHERE e.usuario_id = ? AND e.dia <= ?
         ORDER BY e.dia DESC
         """,
-        (usuario_id,),
+        (usuario_id, ahora.date().isoformat()),
     ).fetchall()
 
     validados = (fila["dia"] for fila in registros if fila["estado"] == "validado")
@@ -132,7 +136,9 @@ def progreso():
         historial=historial,
         actual=actual,
         mes=mes,
-        entrenos=[fila for fila in registros if fila["rondas"] > 0],
+        entrenos=registros,
+        instante=ahora.timestamp(),
+        dia_abierto=ahora.date().isoformat() if puede_recibir_evidencia(ahora.date(), ahora) else None,
         progreso=progreso_entrenamiento(registros, ahora),
         avatar=avatar,
     )

@@ -19,7 +19,10 @@ from PIL import Image
 from core.db import bd
 from services.imagenes import preparar_imagen
 from services.progreso import evolucion_avatar, lunes_de, tabla_semanal
-from services.reloj import DESCANSO, EJERCICIO, ahora_en_colombia, estado_del_reloj
+from services.reloj import (
+    AVISO_EVIDENCIA, DESCANSO, EJERCICIO, ahora_en_colombia, cierre_evidencia,
+    es_dia_reto, estado_del_reloj, puede_recibir_evidencia,
+)
 
 reto = Blueprint("reto", __name__)
 ORIGENES = {
@@ -112,7 +115,8 @@ def posiciones():
 def reloj():
     ahora = ahora_en_colombia()
     instante = ahora.timestamp()
-    dia = ahora.date().isoformat()
+    hoy = ahora.date()
+    dia = hoy.isoformat()
     usuario_id = g.usuario["id"]
     conexion = bd()
 
@@ -122,6 +126,8 @@ def reloj():
 
         with conexion:
             if accion == "iniciar":
+                if not puede_recibir_evidencia(hoy, ahora):
+                    return jsonify(error=AVISO_EVIDENCIA), 409
                 conexion.execute(
                     """
                     INSERT OR IGNORE INTO entrenos(
@@ -221,13 +227,22 @@ def reloj():
 
     return jsonify(
         ahora=instante,
+        dia=dia,
+        cierre_evidencia=cierre_evidencia(hoy).timestamp() if es_dia_reto(hoy) else None,
         entreno=estado_del_reloj(entreno, instante) if entreno else None,
     )
 
 
 @reto.post("/evidencia")
 def subir_evidencia():
-    origen = request.form.get("origen")
+    campos = request.form
+    ahora = ahora_en_colombia()
+    hoy = ahora.date()
+    if campos.get("dia") != hoy.isoformat() or not puede_recibir_evidencia(hoy, ahora):
+        flash(AVISO_EVIDENCIA)
+        return redirect(url_for("reto.inicio"))
+
+    origen = campos.get("origen")
     archivo = request.files.get("imagen")
 
     try:
@@ -241,7 +256,6 @@ def subir_evidencia():
         flash("Usa una imagen JPEG, PNG, WebP o HEIC válida.")
         return redirect(url_for("reto.inicio"))
 
-    ahora = ahora_en_colombia()
     conexion = bd()
     with conexion:
         cambio = conexion.execute(
@@ -249,7 +263,7 @@ def subir_evidencia():
             INSERT OR IGNORE INTO evidencias(entreno_id, origen, imagen, huella, estado)
             SELECT id, ?, ?, ?, 'validado'
             FROM entrenos
-            WHERE usuario_id = ? AND dia = ? AND fin_ejercicio <= ?
+            WHERE usuario_id = ? AND dia = ? AND fin_ejercicio > 0 AND fin_ejercicio <= ?
             """,
             (
                 origen,

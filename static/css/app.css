@@ -126,6 +126,7 @@ th, td { padding: .65rem .35rem; border-bottom: 1px solid var(--borde); overflow
 .error:empty { margin: 0; }
 .revision { border-top: 1px solid var(--borde); padding-block: .8rem; }
 .revision form { margin-top: .65rem; }
+.revision > summary { cursor: pointer; min-height: 44px; padding-block: .6rem; }
 
 #campo-dominadas {
   max-width: 22rem;

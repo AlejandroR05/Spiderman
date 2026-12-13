@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block contenido %}
+<section class="portada">
+  <h1>Reporte <em>semanal</em></h1>
+  <p>{{ reporte.lunes.strftime("%d/%m/%Y") }} al {{ reporte.sabado.strftime("%d/%m/%Y") }} · Hora de Colombia</p>
+</section>
+
+<nav class="navegacion-reporte" aria-label="Semanas del reto">
+  {% if anterior %}
+    <a href="{{ url_for('reportes.semanal', semana=anterior.isoformat()) }}">← Anterior</a>
+  {% endif %}
+  <a href="{{ url_for('reportes.semanal') }}">Semana actual</a>
+  {% if siguiente %}
+    <a href="{{ url_for('reportes.semanal', semana=siguiente.isoformat()) }}">Siguiente →</a>
+  {% endif %}
+  {% if reporte.participantes %}
+    <a class="descarga-reporte" href="{{ url_for('reportes.semanal', semana=reporte.lunes.isoformat(), descargar='pdf') }}">Descargar PDF</a>
+  {% endif %}
+</nav>
+
+{% if reporte.participantes %}
+  <section class="tarjeta">
+    <h2>Cumplimiento y multas</h2>
+    <dl class="metricas-entreno">
+      <div><dt>Rondas del grupo</dt><dd>{{ reporte.totales.rondas }}</dd></div>
+      <div><dt>Multas</dt><dd>{{ pesos(reporte.totales.multa) }}</dd></div>
+      <div><dt>Pagado</dt><dd>{{ pesos(reporte.totales.pagado) }}</dd></div>
+      <div><dt>Saldo por pagar</dt><dd>{{ pesos(reporte.totales.saldo) }}</dd></div>
+    </dl>
+
+    {% for persona in reporte.participantes %}
+      <article class="participante-reporte">
+        <header class="cabecera-reporte">
+          <h3>{{ persona.nombre }}</h3>
+          <p>{{ persona.rondas }} {{ "ronda" if persona.rondas == 1 else "rondas" }} · {{ persona.cumplidos }}/6 días · {{ pesos(persona.saldo) }} por pagar</p>
+        </header>
+        <ol class="semana-reporte">
+          {% for dia in persona.dias %}
+            {% set nombre = reporte.dias[loop.index0][0] %}
+            <li data-estado="{{ dia.estado }}">
+              <time datetime="{{ dia.fecha.isoformat() }}">{{ nombre }} {{ dia.fecha.strftime("%d/%m") }}</time>
+              <strong>
+                {% if dia.rondas is not none %}
+                  {{ dia.rondas }} {{ "ronda" if dia.rondas == 1 else "rondas" }}
+                {% else %}
+                  {{ dia.texto }}
+                {% endif %}
+              </strong>
+            </li>
+          {% endfor %}
+        </ol>
+
+        <details class="detalle-reporte">
+          <summary>Ver evidencias y pagos</summary>
+          {% for dia in persona.dias %}
+            {% if dia.estado != "programado" %}
+              <div class="revision">
+                <p><strong>{{ dia.fecha.strftime("%d/%m") }}</strong>
+                  {% if dia.evidencia_id is not none %}
+                    · <a href="{{ url_for('reto.ver_evidencia', entreno_id=dia.evidencia_id) }}" target="_blank" rel="noopener">Ver evidencia</a>
+                  {% else %}
+                    · {{ dia.texto }}
+                  {% endif %}
+                </p>
+                {% if dia.saldo %}
+                  <p>{{ pesos(dia.saldo) }} pendientes · {{ "Vencida desde el" if dia.vencida else "Vence el" }}
+                    {{ dia.vence.strftime("%d/%m a las %H:%M") }}</p>
+                {% endif %}
+                {% if dia.pago %}
+                  <p>Pago registrado el {{ dia.pago.strftime("%d/%m a las %H:%M") }}.</p>
+                {% endif %}
+                {% if dia.estado in ("falto", "abierto", "justificado") or dia.pago %}
+                  <form method="post" class="controles-reporte"
+                        action="{{ url_for('reportes.guardar_dia', usuario_id=persona.id, fecha=dia.fecha.isoformat()) }}">
+                    <input type="hidden" name="csrf" value="{{ session.csrf }}">
+                    {% if dia.estado == "justificado" %}
+                      <button class="secundario" name="accion" value="quitar_justificacion">Quitar justificación</button>
+                    {% elif dia.estado in ("falto", "abierto") %}
+                      <button class="secundario" name="accion" value="justificar">Justificar día</button>
+                    {% endif %}
+                    {% if dia.pago %}
+                      <button class="secundario" name="accion" value="quitar_pago">Quitar registro de pago</button>
+                    {% elif dia.saldo %}
+                      <button name="accion" value="registrar_pago">Registrar pago</button>
+                    {% endif %}
+                  </form>
+                {% endif %}
+              </div>
+            {% endif %}
+          {% endfor %}
+        </details>
+      </article>
+    {% endfor %}
+    <p class="nota pie-reporte">Cada falta genera {{ pesos(multa) }} COP. El pago vence 48 horas después del cierre del día.</p>
+  </section>
+{% endif %}
+
+<section class="tarjeta">
+  <h2>Participantes oficiales</h2>
+  <details class="detalle-reporte" {% if not reporte.participantes %}open{% endif %}>
+    <summary>Editar el grupo</summary>
+    <p class="nota">Marca las cuentas que participan en el reto. La lista aplica a todas las semanas.</p>
+    <form method="post" action="{{ url_for('reportes.guardar_participantes') }}">
+      <input type="hidden" name="csrf" value="{{ session.csrf }}">
+      <input type="hidden" name="semana" value="{{ reporte.lunes.isoformat() }}">
+      {% for usuario in usuarios %}
+        <label class="cuenta-reporte">
+          <input type="checkbox" name="participante" value="{{ usuario.id }}" {% if usuario.incluido %}checked{% endif %}>
+          {{ usuario.nombre }}
+        </label>
+      {% endfor %}
+      <p class="enlace-posiciones"><button>Guardar participantes</button></p>
+    </form>
+  </details>
+</section>
+{% endblock %}

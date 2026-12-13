@@ -62,6 +62,54 @@
   </div>
 </section>
 
+<section class="tarjeta" aria-labelledby="historial-entrenos">
+  <h2 id="historial-entrenos">Historial de entrenamientos</h2>
+  {% for entreno in entrenos %}
+    {% set con_temporizador = entreno.fin_ejercicio > 0 %}
+    {% set en_curso = not entreno.estado and entreno.fin_ejercicio > instante %}
+    {% set tiene_series = entreno.series_dominadas is not none %}
+    <details class="revision" {% if loop.first %}open{% endif %}>
+      <summary>
+        <strong><time datetime="{{ entreno.dia }}">{{ entreno.dia }}</time></strong>
+        {% if entreno.rondas is not none %}
+          · {{ entreno.rondas }} {{ "ronda" if entreno.rondas == 1 else "rondas" }}
+        {% endif %}
+        <span class="nota">· {{ "Con evidencia" if entreno.estado else "En curso" if en_curso else "Falta evidencia" }}</span>
+      </summary>
+
+      <p class="nota">{{ "Con temporizador" if con_temporizador else "Registro manual" }}</p>
+      {% if tiene_series or con_temporizador %}
+        <dl class="metricas-entreno">
+          <div><dt>Series de dominadas</dt><dd>{{ entreno.series_dominadas if tiene_series else entreno.rondas }}</dd></div>
+          <div><dt>Series de flexiones</dt><dd>{{ entreno.series_flexiones if tiene_series else entreno.rondas }}</dd></div>
+          <div><dt>Series de sentadillas</dt><dd>{{ entreno.series_sentadillas if tiene_series else entreno.rondas }}</dd></div>
+        </dl>
+      {% elif entreno.rondas is none %}
+        <p class="nota">Cantidades por completar.</p>
+      {% endif %}
+
+      {% if con_temporizador and entreno.rondas %}
+        <p>Rondas por tipo de dominada · Normales {{ entreno.normales }} ·
+          Con cajón {{ entreno.con_apoyo }}{% if entreno.sin_detalle %} · Sin detalle {{ entreno.sin_detalle }}{% endif %}</p>
+      {% endif %}
+
+      {% if entreno.estado %}
+        <a href="{{ url_for('reto.ver_evidencia', entreno_id=entreno.id) }}"
+           target="_blank" rel="noopener">Ver evidencia</a>
+        · <a href="{{ url_for('primer_dia.registro', dia=entreno.dia) }}">Editar cantidades</a>
+      {% elif en_curso and entreno.dia == dia_abierto %}
+        <a href="{{ url_for('reto.inicio') }}">Volver al temporizador</a>
+      {% elif entreno.dia == dia_abierto %}
+        <a href="{{ url_for('primer_dia.registro', dia=entreno.dia) }}">Adjuntar evidencia</a>
+      {% else %}
+        <p class="nota">El plazo para esta fecha está cerrado.</p>
+      {% endif %}
+    </details>
+  {% else %}
+    <p class="nota">Tus entrenamientos aparecerán aquí a medida que los registres.</p>
+  {% endfor %}
+</section>
+
 <section class="tarjeta">
   <h2>Medidas de {{ mes }}</h2>
   <form method="post" class="campos">
@@ -81,7 +129,7 @@
 </section>
 
 <section class="tarjeta">
-  <h2>Historial</h2>
+  <h2>Historial de medidas</h2>
   {% if historial|length >= 2 %}
     <p>
       Cambio desde {{ historial[1].mes }} hasta {{ historial[0].mes }}.
@@ -97,29 +145,6 @@
       {% endfor %}
     </tbody>
   </table>
-</section>
-<section class="tarjeta">
-  <h2>Historial de dominadas</h2>
-  {% if entrenos %}
-    <table>
-      <thead>
-        <tr><th>Fecha</th><th>Normales</th><th>Con apoyo</th><th>Sin detalle</th></tr>
-      </thead>
-      <tbody>
-        {% for entreno in entrenos %}
-          <tr>
-            <td>{{ entreno.dia }}</td>
-            <td>{{ entreno.normales }}</td>
-            <td>{{ entreno.con_apoyo }}</td>
-            <td>{{ entreno.sin_detalle }}</td>
-          </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-    <p class="nota">Los valores corresponden a rondas de cinco dominadas.</p>
-  {% else %}
-    <p class="nota">Tus rondas aparecerán aquí al registrarlas en el reto.</p>
-  {% endif %}
 </section>
 <script src="{{ url_for('static', filename='js/spider_reto.js') }}" defer></script>
 {% endblock %}

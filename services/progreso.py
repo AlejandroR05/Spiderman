@@ -127,7 +127,10 @@ def progreso_entrenamiento(registros, ahora):
         "semana": semana,
         "dias_semana": sum(dia["estado"] == "validado" for dia in semana),
         "racha": racha,
-        "record": max((fila["rondas"] for fila in validos), default=None),
+        "record": max(
+            (fila["rondas"] for fila in validos if fila["rondas"] is not None),
+            default=None,
+        ),
         "record_normales": max((fila["normales"] for fila in validos), default=0),
         "record_cajon": max((fila["con_apoyo"] for fila in validos), default=0),
     }

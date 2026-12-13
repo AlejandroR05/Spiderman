@@ -68,3 +68,15 @@ SELECT p.entreno_id, p.origen, 'validado' AS estado,
        a.series_dominadas, a.series_flexiones, a.series_sentadillas
 FROM evidencias p
 LEFT JOIN registros_atrasados a ON a.entreno_id = p.entreno_id;
+
+CREATE TABLE IF NOT EXISTS participantes_reporte (
+    usuario_id INTEGER PRIMARY KEY REFERENCES usuarios(id)
+);
+
+CREATE TABLE IF NOT EXISTS ajustes_reporte (
+    usuario_id INTEGER NOT NULL REFERENCES usuarios(id),
+    dia TEXT NOT NULL,
+    estado TEXT CHECK (estado IN ('cumplio', 'falto', 'justificado')),
+    pago_en REAL,
+    PRIMARY KEY (usuario_id, dia)
+);
